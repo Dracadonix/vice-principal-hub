@@ -51,6 +51,14 @@
   const pattern = $derived($patternQ?.value || DEFAULT_PATTERN);
   const overrides = $derived($overridesQ || []);
   const Page = $derived(current.route.component);
+
+  // Campus color theme follows the selected view (display only).
+  $effect(() => {
+    const theme = app.view || 'both';
+    document.documentElement.dataset.theme = theme;
+    const color = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
+  });
 </script>
 
 <div class="shell">
