@@ -15,6 +15,10 @@ export const app = $state({
   toasts: [],
 });
 
+// Small reactive flags the shell reads (e.g. the "New" marker for What's new).
+import { hasUnseenRelease } from './releases.js';
+export const seen = $state({ release: hasUnseenRelease() });
+
 export function tick() {
   app.today = toISODate();
   app.nowMin = nowMinutes();

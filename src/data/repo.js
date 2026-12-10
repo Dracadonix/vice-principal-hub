@@ -3,6 +3,17 @@
 import { db } from './db.js';
 import { RECORD_CAMPUSES } from './campus.js';
 
+// Saves to the same record wait their turn, so two quick edits can't overwrite each other.
+const queues = new Map();
+export function serial(key, fn) {
+  const prev = queues.get(key) || Promise.resolve();
+  const next = prev.catch(() => {}).then(fn);
+  queues.set(key, next);
+  next.finally(() => { if (queues.get(key) === next) queues.delete(key); }).catch(() => {});
+  return next;
+}
+const queued = (table, rec, fn) => (rec.id ? serial(`${table}:${rec.id}`, fn) : fn());
+
 export function newId() {
   return crypto.randomUUID();
 }
@@ -29,7 +40,10 @@ function checkTitle(record) {
   }
 }
 
-export async function saveTask(task) {
+export function saveTask(task) {
+  return queued('tasks', task, () => saveTaskNow(task));
+}
+async function saveTaskNow(task) {
   checkTitle(task);
   checkCampus(task);
   const existing = task.id ? await db.tasks.get(task.id) : null;
@@ -55,7 +69,10 @@ export async function deleteTask(id) {
   });
 }
 
-export async function saveCommitment(c) {
+export function saveCommitment(c) {
+  return queued('commitments', c, () => saveCommitmentNow(c));
+}
+async function saveCommitmentNow(c) {
   checkTitle(c);
   checkCampus(c);
   if (!c.date) throw new Error('Please choose a date.');
@@ -227,7 +244,10 @@ export async function deleteCheckIn(id) { await db.checkIns.delete(id); }
  * Save a record to one of the tool tables.
  * opts.campus: require a valid campus. opts.date: require a date. opts.required: field names that must be filled.
  */
-export async function saveIn(table, rec, opts = {}) {
+export function saveIn(table, rec, opts = {}) {
+  return queued(table, rec, () => saveInNow(table, rec, opts));
+}
+async function saveInNow(table, rec, opts) {
   const { campus = true, date = false, required = [] } = opts;
   if (campus) checkCampus(rec);
   if (date && !/^\d{4}-\d{2}-\d{2}$/.test(rec.date || '')) throw new Error('Please choose a date.');

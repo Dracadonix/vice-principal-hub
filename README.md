@@ -45,3 +45,17 @@ Everything is stored only in the browser on the device (IndexedDB). There is
 no server, account or tracking, and nothing is sent anywhere. Backups are a
 single JSON file that you download and restore yourself. Don't enter
 confidential student information.
+
+## Releases
+
+The current version is in `package.json`. Every release:
+
+1. Bump the version in `package.json`.
+2. Add the notes to the top of `CHANGELOG.md` and to `src/app/releases.js` (the in-app What's new page). A unit test fails if the three don't match.
+3. Update this README if anything here changed.
+
+## Older devices and troubleshooting
+
+- The build targets Safari 14 and up, with fallbacks for `structuredClone` and `crypto.randomUUID` in `src/polyfills.js`.
+- If the app can't load or start, a plain script in `index.html` shows a "couldn't start" card with Try again and details (error, whether the code loaded, storage, address, browser). A screenshot of that card is enough to diagnose most problems.
+- Devices that visited before keep a cached copy, so check a new deploy in a private window.

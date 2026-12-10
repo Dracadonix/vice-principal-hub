@@ -13,6 +13,53 @@
   </head>
   <body>
     <div id="app"></div>
+    <div id="boot-error" hidden style="max-width:520px;margin:48px auto;padding:24px;font-family:system-ui,-apple-system,sans-serif;background:#fffdf9;border:1px solid #e5ddd0;border-radius:16px;color:#2b2a27">
+      <h1 style="font-size:1.3rem;margin:0 0 8px">The app couldn't start</h1>
+      <p style="margin:0 0 16px">Sorry about that. Your saved data is still on this device. Try again, and if it keeps happening, take a screenshot of this card.</p>
+      <button type="button" onclick="location.reload()" style="font:inherit;font-weight:600;padding:10px 18px;border-radius:10px;border:0;background:#3f6b66;color:#fff">Try again</button>
+      <pre id="boot-error-details" style="white-space:pre-wrap;font-size:0.78rem;color:#6b665e;margin:16px 0 0"></pre>
+    </div>
+    <script>
+      // Start-up safety net (plain script, runs even on very old browsers):
+      // if the app can't load or start, show a friendly card instead of a blank page.
+      (function () {
+        var shown = false;
+        function storageOk() {
+          try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return 'localStorage ok' + (window.indexedDB ? ', IndexedDB present' : ', no IndexedDB'); }
+          catch (e) { return 'storage blocked (' + e.name + ')'; }
+        }
+        function show(reason) {
+          if (window.__apaStarted || shown) return;
+          shown = true;
+          var card = document.getElementById('boot-error');
+          var details = document.getElementById('boot-error-details');
+          details.textContent = [
+            'Problem: ' + reason,
+            'Code loaded: ' + (window.__apaCodeLoaded ? 'yes' : 'no'),
+            'Storage: ' + storageOk(),
+            'Address: ' + location.href,
+            'Browser: ' + navigator.userAgent,
+            'Time: ' + new Date().toString()
+          ].join('\n');
+          card.hidden = false;
+        }
+        window.__apaHideBootError = function () { var c = document.getElementById('boot-error'); if (c) c.hidden = true; };
+        window.addEventListener('error', function (e) {
+          var t = e.target;
+          if (t && t !== window) {
+            // A file failed to load. Only the app's own script matters, not images or icons.
+            if (t.tagName === 'SCRIPT') show('the app file could not be loaded (' + (t.src || 'script') + ')');
+            return;
+          }
+          show((e.message || 'error') + (e.filename ? ' at ' + e.filename + ':' + e.lineno : ''));
+        }, true);
+        window.addEventListener('unhandledrejection', function (e) {
+          var r = e.reason;
+          show('unhandled: ' + (r && (r.stack || r.message) || r));
+        });
+        setTimeout(function () { show('the app did not start within 10 seconds'); }, 10000);
+      })();
+    </script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

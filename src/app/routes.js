@@ -21,6 +21,7 @@ import Meetings from '../modules/meetings/Meetings.svelte';
 import Summary from '../modules/summary/Summary.svelte';
 import Coverage from '../modules/coverage/Coverage.svelte';
 import Duties from '../modules/duties/Duties.svelte';
+import WhatsNew from '../modules/whatsnew/WhatsNew.svelte';
 
 export const ROUTES = [
   { path: 'dashboard', phone: true, label: 'Today', icon: 'today', component: Dashboard },
@@ -34,6 +35,7 @@ export const ROUTES = [
   { path: 'tools', label: 'Tools', icon: 'grid', component: Tools },
   { path: 'perspective', label: 'Perspective', icon: 'perspective', component: Perspective },
   { path: 'settings', label: 'Settings', icon: 'settings', component: Settings },
+  { path: 'whats-new', label: "What's new", icon: 'gift', component: WhatsNew },
   // Tools
   { path: 'summary', tool: true, label: 'Weekly summary', icon: 'chart', blurb: 'The week at a glance for each campus: work done, what is open, what is next.', component: Summary },
   { path: 'templates', tool: true, label: 'Email templates', icon: 'mail', blurb: 'Fill-in-the-blank emails for families, teachers and staff. Copy or open in Mail.', component: Templates },

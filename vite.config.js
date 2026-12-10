@@ -7,6 +7,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig({
   // GitHub Pages serves the app from /<repo-name>/, so the build reads BASE_PATH.
   base: process.env.BASE_PATH || '/',
+  // Older iPhones and iPads (Safari 14) can't run the newest JavaScript, so build for them too.
+  build: { target: ['es2020', 'safari14', 'chrome87', 'firefox78', 'edge88'] },
   plugins: [
     svelte(),
     VitePWA({

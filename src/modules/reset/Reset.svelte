@@ -33,8 +33,10 @@
   async function saveWin() {
     if (!win.trim()) return;
     const campus = app.view === 'cottonwood' || app.view === 'idyllwild' ? app.view : 'shared';
-    await saveIn('wins', { text: win.trim(), date: app.today, campus }, { date: true });
-    win = '';
+    const typed = win.trim();
+    win = ''; // clear first so a quick second entry isn't wiped
+    try { await saveIn('wins', { text: typed, date: app.today, campus }, { date: true }); }
+    catch (e) { win = typed; throw e; }
     toast('Added to your wins jar.');
   }
   async function close() {

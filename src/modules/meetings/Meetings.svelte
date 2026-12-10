@@ -44,11 +44,12 @@
   }
   function addItem() { if (!newItem.trim()) return; editing.agenda.push({ id: newId(), text: newItem.trim(), done: false }); newItem = ''; }
   async function addAction() {
-    if (!newAction.trim()) return;
-    const rec = await save(); if (!rec) return;
-    const t = await createTaskFromMeeting(rec.id, newAction);
+    const typed = newAction;
+    if (!typed.trim()) return;
+    newAction = ''; // clear first so a quick second entry isn't wiped
+    const rec = await save(); if (!rec) { newAction = typed; return; }
+    const t = await createTaskFromMeeting(rec.id, typed);
     editing.linkedTaskIds = [...(editing.linkedTaskIds || []), t.id];
-    newAction = '';
     toast('Added to Circle Back.');
   }
   async function remove() {

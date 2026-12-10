@@ -288,6 +288,7 @@ test('closing the day gently tucks away the briefing and bells', async ({ page }
   await page.goto('/#/tasks/new');
   await page.getByLabel('Title').fill('Order library books');
   await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('button', { name: /^Order library books/ })).toBeVisible(); // saved and back on the list
   await page.goto('/#/dashboard');
   await page.getByRole('button', { name: /Close your day/ }).click();
   await expect(page.getByRole('heading', { name: 'End-of-Day Reset' })).toBeVisible();
@@ -414,6 +415,7 @@ test('wins jar collects wins and brings one back on a busy day', async ({ page }
   await page.goto('/#/reset');
   await page.getByLabel('One win from today').fill('A shy kid said hi');
   await page.getByRole('button', { name: 'Add to jar' }).click();
+  await expect(page.getByText('Added to your wins jar.')).toBeVisible();
   await page.goto('/#/wins');
   await expect(page.getByText('2 wins in the jar')).toBeVisible();
   await page.getByRole('button', { name: 'Pull one out of the jar' }).click();
@@ -425,6 +427,7 @@ test('wins jar collects wins and brings one back on a busy day', async ({ page }
   await page.getByLabel('Title').fill('Overdue report');
   await page.getByLabel('Due date').fill('2026-12-01');
   await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('button', { name: /^Overdue report/ })).toBeVisible(); // saved and back on the list
   await page.goto('/#/dashboard');
   await expect(page.locator('.win-remember')).toBeVisible();
 });

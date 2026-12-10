@@ -18,12 +18,14 @@
 
   async function add(e) {
     e.preventDefault();
+    const typed = text;
     try {
       const campus = app.view === 'cottonwood' || app.view === 'idyllwild' ? app.view : 'shared';
-      await saveIn('wins', { text: text.trim(), date: app.today, campus }, { date: true, required: ['text'], labels: { text: 'your win' } });
-      text = ''; error = '';
+      if (!typed.trim()) throw new Error('Please fill in your win.');
+      text = ''; error = ''; // clear first so a quick second entry isn't wiped
+      await saveIn('wins', { text: typed.trim(), date: app.today, campus }, { date: true, required: ['text'], labels: { text: 'your win' } });
       toast('Into the jar it goes.');
-    } catch (err) { error = err.message; }
+    } catch (err) { error = err.message; if (!text) text = typed; }
   }
   async function remove(w) {
     if (!confirm('Take this win out of the jar?')) return;

@@ -5,7 +5,8 @@
   import { seedIfEmpty } from './data/seed.js';
   import { campusForDate, VIEWS, VIEW_LABELS, DEFAULT_PATTERN } from './data/campus.js';
   import { formatLongDate } from './data/dates.js';
-  import { app, tick, setView } from './app/state.svelte.js';
+  import { app, tick, setView, seen } from './app/state.svelte.js';
+  import { VERSION } from './app/releases.js';
   import { ROUTES, NAV_ROUTES, resolveRoute } from './app/routes.js';
   import Toasts from './ui/Toasts.svelte';
   import Icon from './ui/Icon.svelte';
@@ -99,18 +100,20 @@
       <a href="#/{r.path}" class:secondary={!r.phone} onclick={() => (moreOpen = false)} class:active={current.route.path === r.path || (r.path === 'tools' && current.route.tool)} aria-current={current.route.path === r.path ? 'page' : undefined}>
         <span class="nav-icon"><Icon name={r.icon} size={22} /></span>
         <span class="nav-label">{r.label}</span>
+        {#if r.path === 'whats-new' && seen.release}<span class="new-badge">New v{VERSION}</span>{/if}
       </a>
     {/each}
     <button class="nav-more" class:active={!current.route.phone || current.route.tool} aria-expanded={moreOpen} aria-controls="more-sheet" onclick={() => (moreOpen = !moreOpen)}>
       <span class="nav-icon"><Icon name="more" size={22} /></span>
       <span class="nav-label">More</span>
+      {#if seen.release}<span class="new-dot" aria-label="Something new"></span>{/if}
     </button>
   </nav>
   {#if moreOpen}
     <div class="more-backdrop" onclick={() => (moreOpen = false)} aria-hidden="true"></div>
     <div class="more-sheet" id="more-sheet" role="menu" aria-label="More sections">
       {#each NAV_ROUTES.filter((r) => !r.phone) as r}
-        <a role="menuitem" href="#/{r.path}" class:active={current.route.path === r.path || (r.path === 'tools' && current.route.tool)} onclick={() => (moreOpen = false)}><Icon name={r.icon} size={22} /> {r.label}</a>
+        <a role="menuitem" href="#/{r.path}" class:active={current.route.path === r.path || (r.path === 'tools' && current.route.tool)} onclick={() => (moreOpen = false)}><Icon name={r.icon} size={22} /> {r.label}{#if r.path === 'whats-new' && seen.release}<span class="new-badge">New v{VERSION}</span>{/if}</a>
       {/each}
     </div>
   {/if}
