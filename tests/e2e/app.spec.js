@@ -645,3 +645,39 @@ test('restorative check-in adapts to TK–K and middle school', async ({ page })
   await page.reload();
   await expect(page.getByRole('radio', { name: 'Grades 6–8' })).toHaveAttribute('aria-checked', 'true'); // remembered
 });
+
+test('student corner: games, jokes and good news printables', async ({ page }) => {
+  await open(page, '/#/students');
+  // Tic-tac-toe, two players: X wins the top row
+  await page.getByRole('button', { name: 'Two players' }).click();
+  for (const sq of [1, 4, 2, 5, 3]) await page.getByRole('button', { name: new RegExp(`^Square ${sq}$`) }).click();
+  await expect(page.locator('.game-status')).toHaveText('X wins! 🎉');
+  await page.getByRole('button', { name: 'Play again' }).click();
+  // Against the computer, it answers
+  await page.getByRole('button', { name: 'Play the computer' }).click();
+  await page.getByRole('button', { name: /^Square 5$/ }).click();
+  await page.clock.runFor(600);
+  await expect(page.locator('.ttt-cell.o')).toHaveCount(1);
+  // Rock, paper, scissors
+  await page.getByRole('tab', { name: /Rock, paper, scissors/ }).click();
+  await page.getByRole('button', { name: 'Rock', exact: true }).click();
+  await page.clock.runFor(2000);
+  await expect(page.locator('.game-status')).toHaveText(/You win|Computer wins|tie/);
+  // Jokes adapt to the grade level
+  await page.getByRole('tab', { name: /Jokes and riddles/ }).click();
+  await page.getByRole('radio', { name: 'Grades 6–8' }).click();
+  await page.getByRole('button', { name: 'Tell me!' }).click();
+  await expect(page.locator('.sc-answer')).toBeVisible();
+  // Brain break timer
+  await page.getByRole('tab', { name: /Brain breaks/ }).click();
+  await page.getByRole('button', { name: 'Start 60 seconds' }).click();
+  await page.clock.runFor(5000);
+  await expect(page.getByRole('timer')).toHaveText('55');
+  // Good news certificate and slips
+  await page.getByRole('tab', { name: /Good news certificate/ }).click();
+  await page.getByLabel("Student's first name").fill('Mia');
+  await expect(page.locator('.certificate')).toContainText('Dear teacher,');
+  await expect(page.locator('.certificate')).toContainText('Mia');
+  await page.getByRole('button', { name: /Good news slips/ }).click();
+  await expect(page.locator('.slip')).toHaveCount(8);
+});

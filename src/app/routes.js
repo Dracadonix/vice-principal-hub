@@ -6,6 +6,7 @@ import Tasks from '../modules/tasks/Tasks.svelte';
 import Calendar from '../modules/calendar/Calendar.svelte';
 import Walkthroughs from '../modules/walkthroughs/Walkthroughs.svelte';
 import CheckIn from '../modules/checkin/CheckIn.svelte';
+import Students from '../modules/students/Students.svelte';
 import Reset from '../modules/reset/Reset.svelte';
 import Perspective from '../modules/perspective/Perspective.svelte';
 import Settings from '../modules/settings/Settings.svelte';
@@ -27,6 +28,7 @@ export const ROUTES = [
   { path: 'calendar', phone: true, label: 'Calendar', icon: 'calendar', component: Calendar },
   { path: 'walkthroughs', label: 'Walkthroughs', icon: 'clipboard', component: Walkthroughs },
   { path: 'check-in', phone: true, label: 'Check-In', icon: 'smile', component: CheckIn },
+  { path: 'students', label: 'Student Corner', icon: 'play', component: Students },
   { path: 'reset', label: 'Day Reset', icon: 'moon', component: Reset },
   { path: 'wins', label: 'Wins Jar', icon: 'jar', component: Wins },
   { path: 'tools', label: 'Tools', icon: 'grid', component: Tools },
