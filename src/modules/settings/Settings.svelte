@@ -9,6 +9,16 @@
   import { newId } from '../../data/repo.js';
   import Backup from './Backup.svelte';
   import { dayTimes, halfHours } from '../care/daytimes.js';
+  import { PALETTES } from '../care/looks.js';
+  const looks = $derived({ palette: 'campus', hemisphere: 'north', ...(live.meta.looks || {}) });
+  async function setLooks(patch) { await setMeta('looks', { ...looks, ...patch }); }
+  const bday = $derived(live.meta.birthday || { month: 0, day: 0 });
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  async function setBirthday(patch) {
+    const next = { ...bday, ...patch };
+    await setMeta('birthday', next.month && next.day ? next : { month: next.month || 0, day: next.day || 0 });
+    toast(next.month && next.day ? 'Birthday saved.' : 'Birthday cleared.');
+  }
   const times = $derived(dayTimes(live.meta));
   async function setTimes(patch) {
     await setMeta('dayTimes', { ...times, ...patch });
@@ -295,6 +305,39 @@
     </label>
   </div>
   <p class="small muted">With a bedtime set, a quiet wind-down card shows on Today in the 45 minutes before it.</p>
+</section>
+
+<section class="card">
+  <h2>Look and feel</h2>
+  <p class="small muted">Pick a calm colour theme, or keep the campus colours that follow the campus you're viewing.</p>
+  <div class="palette-row" role="radiogroup" aria-label="Colour theme">
+    {#each Object.entries(PALETTES) as [k, p]}
+      <button class="chip" role="radio" aria-checked={looks.palette === k} class:active={looks.palette === k} onclick={() => setLooks({ palette: k })}>
+        {#if p.accent}<span class="swatch" style="background:{p.accent}" aria-hidden="true"></span>{/if}{p.label}
+      </button>
+    {/each}
+  </div>
+  <div class="form-row">
+    <label>Seasons for
+      <select value={looks.hemisphere} onchange={(e) => setLooks({ hemisphere: e.target.value })}>
+        <option value="north">Northern hemisphere</option>
+        <option value="south">Southern hemisphere</option>
+      </select>
+    </label>
+    <label>Birthday month
+      <select value={bday.month} onchange={(e) => setBirthday({ month: Number(e.target.value) })}>
+        <option value={0}>Not set</option>
+        {#each MONTHS as m, i}<option value={i + 1}>{m}</option>{/each}
+      </select>
+    </label>
+    <label>Birthday day
+      <select value={bday.day} onchange={(e) => setBirthday({ day: Number(e.target.value) })}>
+        <option value={0}>Not set</option>
+        {#each Array.from({ length: 31 }, (_, i) => i + 1) as d}<option value={d}>{d}</option>{/each}
+      </select>
+    </label>
+  </div>
+  <p class="small muted">On your birthday, Today shows a little card and confetti (once a year, and never if your device is set to reduce motion).</p>
 </section>
 
 <section class="card">

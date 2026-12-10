@@ -6,6 +6,17 @@ export const VERSION = version;
 
 export const RELEASES = [
   {
+    version: '0.5.0',
+    date: '2026-12-10',
+    title: 'Colours, seasons and celebrations',
+    notes: [
+      'Calm colour themes (Sage, Sea, Lavender, Rose, Clay) in Settings, or keep the campus colours.',
+      'A small season label next to the date, for either hemisphere.',
+      'Birthday mode: set your birthday in Settings, and on the day Today shows a card and a little confetti (once a year).',
+      'Weekly review: on Sundays, Today offers a look back at your week and ahead at the next, with two optional questions. It\'s also in Tools any day.',
+    ],
+  },
+  {
     version: '0.4.0',
     date: '2026-12-10',
     title: 'Your day, your times',

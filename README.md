@@ -70,3 +70,8 @@ The current version is in `package.json`. Every release:
 
 - Settings → Your day sets morning start, evening start and an optional bedtime (`src/modules/care/daytimes.js`). Evening mode runs until the next morning; Day Reset after midnight belongs to the previous day.
 - The focus timer stores its end time in localStorage, so it keeps counting across screens. Its chime is generated with the Web Audio API (no sound files).
+
+## Look and feel
+
+- Settings → Look and feel: campus colours (default) or a calm theme from `src/modules/care/looks.js`. A unit test keeps every theme at 4.5:1 contrast or better.
+- Birthday mode reads the date from Settings only, so nothing personal is in the code.

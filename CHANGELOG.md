@@ -2,6 +2,13 @@
 
 All notable changes, newest first. The in-app What's new page shows the same notes.
 
+## 0.5.0 (2026-12-10): Colours, seasons and celebrations
+
+- Calm colour themes (Sage, Sea, Lavender, Rose, Clay) alongside the default campus colours. A unit test checks 4.5:1 contrast for each against cards, the page background, highlights and button text.
+- Season label next to the date (meteorological seasons, northern or southern hemisphere).
+- Birthday mode (set in Settings; nothing personal in the code): a card on the day and confetti once a year, skipped with reduced motion. Feb 29 is celebrated on Feb 28 in other years.
+- Weekly review (Tools, and a Sunday card on Today): tasks done, wins, check-ins, the week ahead, two optional questions saved on the device.
+
 ## 0.4.0 (2026-12-10): Your day, your times
 
 - Settings → Your day: morning start, evening start and optional bedtime, as 30-minute lists (no iPad time boxes). Older saved evening hours carry over.

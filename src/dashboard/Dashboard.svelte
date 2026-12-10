@@ -16,6 +16,9 @@
   import EveningCard from '../modules/evening/EveningCard.svelte';
   import { dayTimes, inEvening, greetingFor, workDate, bedtimeSoon } from '../modules/care/daytimes.js';
   import WindDown from '../modules/care/WindDown.svelte';
+  import Birthday from '../modules/care/Birthday.svelte';
+  import { isBirthday } from '../modules/care/looks.js';
+  import { weekStart } from '../modules/care/review.js';
   import { GRACE_QUOTES } from './graceQuotes.js';
   import PerspectiveCard from '../modules/perspective/PerspectiveCard.svelte';
   import { nextUp, countdowns } from '../modules/planning/nextup.js';
@@ -71,6 +74,8 @@
   // After midnight but before her morning, it's still last night's work day.
   const workDay = $derived(workDate(app.today, app.nowMin, times));
   const bedIn = $derived(bedtimeSoon(app.nowMin, times));
+  const birthday = $derived(isBirthday(app.today, live.meta.birthday));
+  const reviewDue = $derived(weekdayKey(app.today) === 'sun' && !live.meta[`weeklyReview:${weekStart(app.today)}`]);
   const name = $derived($profileQ?.value?.name);
 
   // End-of-Day Reset: once the day is closed, work tucks away until tomorrow.
@@ -156,6 +161,15 @@
     {/if}
   </div>
 </section>
+
+{#if birthday}<Birthday year={app.today.slice(0, 4)} />{/if}
+
+{#if reviewDue}
+  <section class="card review-nudge">
+    <p><strong>It's Sunday.</strong> Your week in review is ready when you are.</p>
+    <button class="btn" onclick={() => go('review')}>Open weekly review</button>
+  </section>
+{/if}
 
 {#if bedIn}<WindDown minutes={bedIn} closed={dayClosed} />{/if}
 

@@ -12,7 +12,8 @@
   import Icon from './ui/Icon.svelte';
   import Disclaimer from './ui/Disclaimer.svelte';
   import MindfulMoment from './modules/mindful/MindfulMoment.svelte';
-  import { startLive, computeBriefing } from './app/live.svelte.js';
+  import { startLive, computeBriefing, live } from './app/live.svelte.js';
+  import { applyPalette, seasonFor, SEASON_LABELS, SEASON_MARKS } from './modules/care/looks.js';
   startLive();
 
   let ready = $state(false);
@@ -60,12 +61,14 @@
   const pattern = $derived($patternQ?.value || DEFAULT_PATTERN);
   const overrides = $derived($overridesQ || []);
   const Page = $derived(current.route.component);
+  const season = $derived(seasonFor(app.today, live.meta.looks?.hemisphere || 'north'));
   const attention = $derived(ready ? computeBriefing(app.today, app.nowMin, app.view || 'both').groups.needsAttention.length : 0);
 
   // Campus color theme follows the selected view (display only).
   $effect(() => {
     const theme = app.view || 'both';
     document.documentElement.dataset.theme = theme;
+    applyPalette(live.meta.looks?.palette || 'campus'); // a calm colour theme, if she picked one
     const color = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
   });
@@ -77,7 +80,7 @@
       <span class="brand-mark" aria-hidden="true">AP</span>
       <div>
         <div class="brand-name">Assistant Principal Assistant</div>
-        <div class="brand-date">{formatLongDate(app.today)}</div>
+        <div class="brand-date">{formatLongDate(app.today)}<span class="season-tag" title="Season">{SEASON_MARKS[season]} {SEASON_LABELS[season]}</span></div>
       </div>
     </div>
     <a class="bell-link" href="#/dashboard" aria-label="{attention} items need attention">

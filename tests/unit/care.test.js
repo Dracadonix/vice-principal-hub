@@ -56,3 +56,58 @@ describe('journal prompt and focus timer', () => {
     expect(clock(65)).toBe('1:05');
   });
 });
+
+import { PALETTES, contrast, seasonFor, isBirthday } from '../../src/modules/care/looks.js';
+import { weekReview, weekStart } from '../../src/modules/care/review.js';
+
+describe('calm colour themes', () => {
+  for (const [k, p] of Object.entries(PALETTES).filter(([, p]) => p.accent)) {
+    it(`${p.label} text is readable (4.5:1) on cards, the page and soft highlights`, () => {
+      expect(contrast(p.accent, '#ffffff'), `${k} on card`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(p.accent, p.bg), `${k} on page`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(p.accent, p.soft), `${k} on highlight`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast('#ffffff', p.accent), `white on ${k} buttons`).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+  it('contrast math matches known values', () => {
+    expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 0);
+    expect(contrast('#777777', '#ffffff')).toBeCloseTo(4.48, 1);
+  });
+});
+
+describe('seasons and birthday', () => {
+  it('names the season for either hemisphere', () => {
+    expect(seasonFor('2026-12-10')).toBe('winter');
+    expect(seasonFor('2026-12-10', 'south')).toBe('summer');
+    expect(seasonFor('2027-04-02')).toBe('spring');
+    expect(seasonFor('2027-10-02', 'south')).toBe('spring');
+  });
+  it('celebrates on the day, and Feb 29 birthdays on Feb 28 in other years', () => {
+    expect(isBirthday('2026-12-10', { month: 12, day: 10 })).toBe(true);
+    expect(isBirthday('2026-12-11', { month: 12, day: 10 })).toBe(false);
+    expect(isBirthday('2027-02-28', { month: 2, day: 29 })).toBe(true);
+    expect(isBirthday('2028-02-28', { month: 2, day: 29 })).toBe(false);
+    expect(isBirthday('2028-02-29', { month: 2, day: 29 })).toBe(true);
+    expect(isBirthday('2026-12-10', null)).toBe(false);
+  });
+});
+
+describe('weekly review', () => {
+  it('looks back seven days and ahead seven', () => {
+    const r = weekReview({
+      tasks: [
+        { id: 'a', title: 'Done Tue', status: 'done', completedAt: '2026-12-08T20:00:00Z' },
+        { id: 'b', title: 'Done long ago', status: 'done', completedAt: '2026-11-01T20:00:00Z' },
+        { id: 'c', title: 'Weekly sheet', status: 'open', repeat: 'weekly', lastDoneAt: '2026-12-10T18:00:00Z', dueDate: '2026-12-17' },
+      ],
+      wins: [{ id: 'w', text: 'Choir!', date: '2026-12-09' }],
+      commitments: [{ id: 'k', title: 'Board', date: '2026-12-15' }, { id: 'old', title: 'Old', date: '2026-12-01' }],
+    }, '2026-12-13');
+    expect(r.done.map((t) => t.title)).toEqual(['Done Tue', 'Weekly sheet']);
+    expect(r.wins).toHaveLength(1);
+    expect(r.ahead.map((c) => c.title)).toEqual(['Board']);
+    expect(r.openTasks.map((t) => t.title)).toEqual(['Weekly sheet']);
+    expect(weekStart('2026-12-13')).toBe('2026-12-07');
+    expect(weekStart('2026-12-10')).toBe('2026-12-07');
+  });
+});

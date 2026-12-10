@@ -775,3 +775,41 @@ test('care: day times, wind-down after midnight, journal prompt and focus timer'
   await page.clock.runFor(540_000);
   await expect(page.getByText("Time's up.")).toBeVisible();
 });
+
+test('looks: calm theme, season label, birthday card with confetti once, and the Sunday review', async ({ page }) => {
+  await open(page, '/#/settings');
+  await expect(page.locator('.season-tag')).toContainText('Winter');
+  await page.getByRole('radio', { name: 'Sage' }).click();
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--accent'))).toBe('#4a6b52');
+  await page.getByRole('radio', { name: 'Campus colours' }).click();
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--accent'))).toBe('');
+  await page.getByLabel('Seasons for').selectOption('south');
+  await expect(page.locator('.season-tag')).toContainText('Summer');
+  await page.getByLabel('Birthday month').selectOption('12');
+  await page.getByLabel('Birthday day').selectOption('10');
+  await page.goto('/#/dashboard');
+  await expect(page.getByRole('heading', { name: 'Happy birthday!' })).toBeVisible();
+  await expect(page.locator('.confetti span').first()).toBeAttached();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Happy birthday!' })).toBeVisible();
+  await expect(page.locator('.confetti')).toHaveCount(0); // once a year
+  // Sunday: the weekly review card, and saving answers
+  await page.clock.setFixedTime(new Date('2026-12-13T10:00:00-08:00'));
+  await page.reload();
+  await page.getByRole('button', { name: 'Open weekly review' }).click();
+  await expect(page.getByRole('heading', { name: 'Weekly review', level: 1 })).toBeVisible();
+  await page.getByLabel('What went well this week?').fill('The birthday!');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.goto('/#/dashboard');
+  await expect(page.getByRole('button', { name: 'Open weekly review' })).toHaveCount(0);
+});
+
+test('no confetti when the device asks for reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, '/#/settings');
+  await page.getByLabel('Birthday month').selectOption('12');
+  await page.getByLabel('Birthday day').selectOption('10');
+  await page.goto('/#/dashboard');
+  await expect(page.getByRole('heading', { name: 'Happy birthday!' })).toBeVisible();
+  await expect(page.locator('.confetti')).toHaveCount(0);
+});
