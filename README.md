@@ -1,4 +1,7 @@
-# Vice Principal Hub
+# Assistant Principal Assistant
+
+(Repository name: vice-principal-hub. The internal storage name stays
+`vice-principal-hub` so saved data and backups keep working.)
 
 A personal daily command center for an assistant principal who works at two
 campuses. It's an independent birthday project, not an official Hemet Unified

@@ -13,8 +13,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Vice Principal Hub',
-        short_name: 'VP Hub',
+        name: 'Assistant Principal Assistant',
+        short_name: 'AP Assistant',
         description: 'A personal daily command center.',
         theme_color: '#3f6b66',
         background_color: '#f7f3ec',

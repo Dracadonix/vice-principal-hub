@@ -173,6 +173,6 @@
 
 <section class="card">
   <h2>About and privacy</h2>
-  <p class="small">Vice Principal Hub is a personal, independent project. It is not an official Hemet Unified School District product and is not district-approved.</p>
+  <p class="small">Assistant Principal Assistant is a personal, independent project. It is not an official Hemet Unified School District product and is not district-approved.</p>
   <p class="small">Everything is stored only in this browser on this device. Nothing is sent anywhere. Please do not enter confidential student information, IEP or 504 details, discipline records or private parent communications.</p>
 </section>

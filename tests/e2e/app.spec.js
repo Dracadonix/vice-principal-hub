@@ -107,7 +107,7 @@ test('backup downloads, and a bad file is rejected without changes', async ({ pa
   await page.getByRole('button', { name: 'Save' }).click();
   await page.goto('/#/settings');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download backup' }).click()]);
-  expect(dl.suggestedFilename()).toMatch(/^vice-principal-hub-backup-.*\.json$/);
+  expect(dl.suggestedFilename()).toMatch(/^ap-assistant-backup-.*\.json$/);
   const before = await allRecords(page);
 
   await page.locator('input[type=file]').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{"app":"something-else"}') });
@@ -131,7 +131,7 @@ test('works offline after the first visit', async ({ page, context }) => {
   await page.evaluate(() => navigator.serviceWorker.ready);
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByText('Vice Principal Hub').first()).toBeVisible();
+  await expect(page.getByText('Assistant Principal Assistant').first()).toBeVisible();
   await expect(page.getByText('A Little Perspective')).toBeVisible();
   await page.goto('/#/tasks');
   await expect(page.getByRole('heading', { name: 'Circle Back' })).toBeVisible();

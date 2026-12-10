@@ -30,8 +30,8 @@ export async function buildBackup() {
 export function validateBackup(file) {
   const errors = [];
   const fail = (m) => { errors.push(m); return { ok: false, errors, counts: {} }; };
-  if (!file || typeof file !== 'object' || Array.isArray(file)) return fail('This file is not a Vice Principal Hub backup.');
-  if (file.app !== APP_ID) return fail('This file is not a Vice Principal Hub backup.');
+  if (!file || typeof file !== 'object' || Array.isArray(file)) return fail('This file is not a Assistant Principal Assistant backup.');
+  if (file.app !== APP_ID) return fail('This file is not a Assistant Principal Assistant backup.');
   if (file.format !== FORMAT_VERSION) return fail(`This backup uses format ${file.format}, which this version of the app cannot read.`);
   if (typeof file.schemaVersion !== 'number' || file.schemaVersion > SCHEMA_VERSION) return fail('This backup came from a newer version of the app. Update the app first.');
   if (!file.data || typeof file.data !== 'object') return fail('The backup has no data section.');
@@ -137,5 +137,5 @@ export async function restoreBackup(file, mode) {
 
 export function backupFileName(d = new Date()) {
   const p = (n) => String(n).padStart(2, '0');
-  return `vice-principal-hub-backup-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`;
+  return `ap-assistant-backup-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`;
 }

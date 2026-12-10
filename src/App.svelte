@@ -64,9 +64,9 @@
 <div class="shell">
   <header class="topbar">
     <div class="brand">
-      <span class="brand-mark" aria-hidden="true">VP</span>
+      <span class="brand-mark" aria-hidden="true">AP</span>
       <div>
-        <div class="brand-name">Vice Principal Hub</div>
+        <div class="brand-name">Assistant Principal Assistant</div>
         <div class="brand-date">{formatLongDate(app.today)}</div>
       </div>
     </div>

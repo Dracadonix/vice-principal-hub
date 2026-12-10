@@ -3,6 +3,8 @@
 // with an .upgrade() step. Never edit an old version block.
 import Dexie from 'dexie';
 
+// The internal name stays as-is so existing data keeps loading after the
+// app was renamed to Assistant Principal Assistant.
 export const DB_NAME = 'vice-principal-hub';
 export const SCHEMA_VERSION = 1;
 
