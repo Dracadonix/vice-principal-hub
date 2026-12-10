@@ -1,5 +1,8 @@
 <script>
-  import { RPS, rpsResult } from './ttt.js';
+  import { RPS, rpsResult, smartRps } from './ttt.js';
+  let smart = $state(localStorage.getItem('apa.rpsSmart') === '1');
+  $effect(() => localStorage.setItem('apa.rpsSmart', smart ? '1' : '0'));
+  let history = [];
   let phase = $state('pick'); // pick | count | show
   let count = $state('');
   let you = $state(null);
@@ -15,7 +18,8 @@
     words.forEach((w, i) => setTimeout(() => {
       count = w;
       if (i === words.length - 1) {
-        cpu = RPS[Math.floor(Math.random() * 3)][0];
+        cpu = smart ? smartRps(history) : RPS[Math.floor(Math.random() * 3)][0];
+        history = [...history, you].slice(-30);
         score[rpsResult(you, cpu)] += 1;
         phase = 'show';
       }
@@ -24,6 +28,10 @@
 </script>
 
 <div class="game">
+  <div class="row wrap center" role="radiogroup" aria-label="Computer">
+    <button class="chip" role="radio" aria-checked={!smart} class:active={!smart} onclick={() => { smart = false; history = []; score = { win: 0, lose: 0, tie: 0 }; }}>Just luck</button>
+    <button class="chip" role="radio" aria-checked={smart} class:active={smart} onclick={() => { smart = true; history = []; score = { win: 0, lose: 0, tie: 0 }; }}>Smart (learns your patterns)</button>
+  </div>
   {#if phase === 'count'}
     <p class="rps-count" aria-live="assertive">{count}</p>
   {:else if phase === 'show'}

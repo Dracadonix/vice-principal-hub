@@ -658,8 +658,18 @@ test('student corner: games, jokes and good news printables', async ({ page }) =
   await page.getByRole('button', { name: /^Square 5$/ }).click();
   await page.clock.runFor(600);
   await expect(page.locator('.ttt-cell.o')).toHaveCount(1);
-  // Rock, paper, scissors
+  // Hard mode: the computer blocks the kid's row
+  await page.getByRole('radio', { name: 'Hard' }).click();
+  await expect(page.getByText('Hard never loses')).toBeVisible();
+  await page.getByRole('button', { name: /^Square 1$/ }).click();
+  await page.clock.runFor(600);
+  await expect(page.locator('.ttt-cell.o')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: /^Square 5, O$/ })).toBeVisible(); // only safe answer to a corner
+  await page.reload();
+  await expect(page.getByRole('radio', { name: 'Hard' })).toHaveAttribute('aria-checked', 'true'); // remembered
+  // Rock, paper, scissors (smart mode)
   await page.getByRole('tab', { name: /Rock, paper, scissors/ }).click();
+  await page.getByRole('radio', { name: /Smart/ }).click();
   await page.getByRole('button', { name: 'Rock', exact: true }).click();
   await page.clock.runFor(2000);
   await expect(page.locator('.game-status')).toHaveText(/You win|Computer wins|tie/);

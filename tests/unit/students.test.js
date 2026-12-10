@@ -34,3 +34,29 @@ describe('student corner', () => {
     expect(pickFor(JOKES.young, '2026-12-10', 1)).not.toBe(pickFor(JOKES.young, '2026-12-10'));
   });
 });
+
+import { bestMove, mediumMove, smartRps } from '../../src/modules/students/ttt.js';
+describe('smarter games', () => {
+  // Play every possible game against the hard computer: it must never lose.
+  function explore(board, turn, stats) {
+    const w = winner(board);
+    if (w) { stats[w.mark === 'O' ? 'cpu' : w.mark === 'X' ? 'kid' : 'draw']++; return; }
+    if (turn === 'O') { const b = [...board]; b[bestMove(b, 'O', 'X', () => 0)] = 'O'; explore(b, 'X', stats); return; }
+    for (let i = 0; i < 9; i++) if (!board[i]) { const b = [...board]; b[i] = 'X'; explore(b, 'O', stats); }
+  }
+  it('hard tic-tac-toe never loses, whoever goes first', () => {
+    const s1 = { kid: 0, cpu: 0, draw: 0 }; explore(Array(9).fill(null), 'X', s1);
+    const s2 = { kid: 0, cpu: 0, draw: 0 }; explore(Array(9).fill(null), 'O', s2);
+    expect(s1.kid).toBe(0); expect(s2.kid).toBe(0);
+    expect(s1.draw).toBeGreaterThan(0);
+  });
+  it('medium always takes a win and blocks', () => {
+    expect(mediumMove(['O', 'O', null, 'X', 'X', null, null, null, null], 'O', 'X', () => 0.99)).toBe(2);
+    expect(mediumMove(['X', 'X', null, null, 'O', null, null, null, null], 'O', 'X', () => 0.99)).toBe(2);
+  });
+  it('smart rock-paper-scissors catches a kid who always picks rock', () => {
+    const rng = seeded(11);
+    const picks = Array.from({ length: 30 }, (_, i) => smartRps(Array(i + 3).fill('rock'), rng));
+    expect(picks.filter((p) => p === 'paper').length).toBeGreaterThan(20);
+  });
+});
