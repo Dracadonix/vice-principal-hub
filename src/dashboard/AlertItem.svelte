@@ -10,12 +10,12 @@
   let { alert } = $props();
   let open = $state(false);
 
-  const ROUTES = { task: 'tasks', commitment: 'calendar', special: 'calendar', walkthrough: 'walkthroughs', reset: 'reset', settings: 'settings', absence: 'coverage' };
+  const ROUTES = { task: 'tasks', commitment: 'calendar', special: 'calendar', walkthrough: 'walkthroughs', reset: 'reset', settings: 'settings', absence: 'coverage', booking: 'rooms' };
 
   function openRecord() {
     if (!alert.ref) return;
     const route = ROUTES[alert.ref.type];
-    const arg = alert.ref.type === 'special' ? `special-${alert.ref.id}` : ['reset', 'settings'].includes(alert.ref.type) ? '' : alert.ref.id;
+    const arg = alert.ref.type === 'special' ? `special-${alert.ref.id}` : ['reset', 'settings', 'booking'].includes(alert.ref.type) ? '' : alert.ref.id;
     go(route, arg);
   }
 

@@ -52,3 +52,22 @@ describe('duty rotation', () => {
     expect(dutyAssignee(daily, '2026-12-14')).toBe('a');
   });
 });
+
+import { bookingConflicts, clashFor } from '../../src/modules/resources/booking.js';
+describe('bookings', () => {
+  const bs = [
+    { id: '1', resourceId: 'lib', date: '2026-12-10', start: '09:00', end: '10:00', who: 'Ms. A', campus: 'idyllwild' },
+    { id: '2', resourceId: 'lib', date: '2026-12-10', start: '09:30', end: '10:30', who: 'Mr. B', campus: 'idyllwild' },
+    { id: '3', resourceId: 'lib', date: '2026-12-10', start: '10:30', end: '11:00', who: 'Mrs. C', campus: 'idyllwild' },
+    { id: '4', resourceId: 'cart', date: '2026-12-10', start: '09:00', end: '10:00', who: 'Ms. D', campus: 'idyllwild' },
+  ];
+  it('finds double-bookings of the same thing only', () => {
+    expect(bookingConflicts(bs).map(([a, b]) => [a.id, b.id])).toEqual([['1', '2']]);
+    expect(clashFor({ resourceId: 'lib', date: '2026-12-10', start: '10:00', end: '10:30' }, bs).id).toBe('2');
+    expect(clashFor({ resourceId: 'lib', date: '2026-12-10', start: '11:00', end: '12:00' }, bs)).toBeNull();
+  });
+  it('flags today’s double-booking in the briefing', () => {
+    const alerts = evaluate({ bookings: bs, resources: [{ id: 'lib', name: 'Library' }] }, { today: '2026-12-10', nowMin: 480 });
+    expect(alerts.find((a) => a.rule === 'double-booked').title).toBe('Library is double-booked today');
+  });
+});

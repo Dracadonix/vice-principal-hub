@@ -8,7 +8,7 @@ import { evaluate, applyResponses, groupAlerts, DEFAULT_ALERT_PREFS } from '../a
 
 export const live = $state({
   tasks: [], commitments: [], schedules: [], overrides: [], specialDays: [],
-  walkthroughs: [], dayResets: [], alertStates: [], wins: [], staff: [], absences: [], meta: {},
+  walkthroughs: [], dayResets: [], alertStates: [], wins: [], staff: [], absences: [], resources: [], bookings: [], meta: {},
 });
 
 let started = false;
@@ -26,6 +26,8 @@ export function startLive() {
   bind('wins', () => db.wins.toArray());
   bind('staff', () => db.staff.toArray());
   bind('absences', () => db.absences.toArray());
+  bind('resources', () => db.resources.toArray());
+  bind('bookings', () => db.bookings.toArray());
   bind('alertStates', () => db.alertStates.toArray());
   bind('meta', async () => Object.fromEntries((await db.meta.toArray()).map((r) => [r.key, r.value])));
 }
@@ -49,6 +51,8 @@ export function computeBriefing(today, nowMin, view) {
     lastBackupAt: live.meta.lastBackupAt,
     staff: live.staff,
     absences: live.absences,
+    resources: live.resources,
+    bookings: live.bookings,
   }, { today, nowMin }, alertPrefs());
   const { visible, hidden } = applyResponses(alerts, live.alertStates, new Date().toISOString());
   return { groups: groupAlerts(visible, view), hiddenCount: groupAlerts(hidden, view) };

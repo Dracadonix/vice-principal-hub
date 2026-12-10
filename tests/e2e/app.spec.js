@@ -527,3 +527,26 @@ test('email templates fill in and copy, and can be edited', async ({ page, conte
   await page.reload();
   await expect(page.locator('.tpl-card')).toHaveCount(11); // starters are not added twice
 });
+
+test('tools: rooms and carts catch double-bookings', async ({ page }) => {
+  await open(page, '/#/rooms');
+  await page.getByRole('button', { name: 'Chromebook carts' }).click();
+  await page.getByRole('button', { name: '+ Add cart' }).click();
+  await page.getByLabel('Name').fill('Cart A');
+  await page.getByRole('button', { name: 'Save' }).click();
+  const cart = page.locator('.res-card', { hasText: 'Cart A' });
+  await cart.getByRole('button', { name: 'Book', exact: true }).click();
+  await cart.getByLabel('For', { exact: true }).fill('Ms. Rivera');
+  await cart.getByRole('button', { name: 'Save booking' }).click();
+  await expect(cart).toContainText('Ms. Rivera');
+  await cart.getByRole('button', { name: 'Book', exact: true }).click();
+  await cart.getByLabel('From').fill('09:00');
+  await cart.getByLabel('To').fill('10:00');
+  await cart.getByLabel('For', { exact: true }).fill('Mr. Chen');
+  await expect(cart.getByText('Overlaps with Ms. Rivera')).toBeVisible();
+  page.once('dialog', (d) => d.accept());
+  await cart.getByRole('button', { name: 'Save booking' }).click();
+  await expect(page.getByRole('alert')).toContainText('1 double-booking');
+  await page.goto('/#/dashboard');
+  await expect(page.locator('.briefing')).toContainText('Cart A is double-booked today');
+});

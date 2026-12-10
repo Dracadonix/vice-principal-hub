@@ -5,6 +5,7 @@
 // data, and has no way to save, change or delete anything. Her responses
 // (dismiss, snooze, mark handled) are stored separately in alertStates and
 // applied by applyResponses(), which is also read-only.
+import { bookingConflicts } from '../modules/resources/booking.js';
 import { addDays, toMinutes, weekdayKey } from '../data/dates.js';
 import { visibleIn, campusForDate } from '../data/campus.js';
 import { daySchedule, SPECIAL_TYPES } from '../data/schedule.js';
@@ -157,6 +158,17 @@ export function evaluate(data, now, prefs = {}) {
       add({ key: `coverage:${a.id}`, rule: 'coverage-needed', category: 'schedule', group: a.date === today ? 'needsAttention' : 'lookingAhead', severity: a.date === today ? 3 : 2,
         title: `Coverage needed: ${staffName(a.staffId)} is out${a.date === today ? ' today' : ' tomorrow'}`, date: a.date, campus: a.campus, ref: { type: 'absence', id: a.id },
         fingerprint: fp(a.date, a.sub, JSON.stringify(a.slots || [])) });
+    }
+  }
+
+  // ---- Double-booked rooms, testing spaces or carts (today and tomorrow) ----
+  if (p.categories.schedule) {
+    const bookings = (data.bookings || []).filter((b) => b.date === today || b.date === tomorrow);
+    const resName = (id) => (data.resources || []).find((r) => r.id === id)?.name || 'A room or cart';
+    for (const [a, b] of bookingConflicts(bookings)) {
+      add({ key: `booking:${a.id}:${b.id}`, rule: 'double-booked', category: 'schedule', group: a.date === today ? 'needsAttention' : 'lookingAhead', severity: 2,
+        title: `${resName(a.resourceId)} is double-booked${a.date === today ? ' today' : ' tomorrow'}`, detail: `${a.who} and ${b.who}`, date: a.date, start: a.start, campus: a.campus, ref: { type: 'booking', id: a.id },
+        fingerprint: fp(a.start, a.end, b.start, b.end) });
     }
   }
 
