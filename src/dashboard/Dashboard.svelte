@@ -15,6 +15,7 @@
   import { winForToday, isBusyDay } from '../modules/wins/wins.js';
   import EveningCard from '../modules/evening/EveningCard.svelte';
   import { isEvening } from '../modules/evening/ideas.js';
+  import { GRACE_QUOTES } from './graceQuotes.js';
   import PerspectiveCard from '../modules/perspective/PerspectiveCard.svelte';
 
   let { pattern, overrides } = $props();
@@ -80,6 +81,9 @@
   const busy = $derived(isBusyDay(briefing));
   const rememberWin = $derived(busy ? winForToday(live.wins, app.today) : null);
 
+  // A different reminder each time the app opens.
+  const grace = GRACE_QUOTES[Math.floor(Math.random() * GRACE_QUOTES.length)];
+
   let showOverride = $state(false);
   async function changeToday(e) {
     const v = e.target.value;
@@ -117,6 +121,10 @@
     <p class="hero-date">{formatLongDate(app.today)}</p>
     <h1 id="hero-h">{greeting}{name ? `, ${name}` : ''}.</h1>
     <p class="hero-sub">Showing {VIEW_LABELS[app.view] || 'Both Campuses'}</p>
+    <blockquote class="hero-grace">
+      <p>“{grace.text}”</p>
+      <cite>{grace.source}</cite>
+    </blockquote>
   </div>
   <div class="hero-where">
     <span class="hero-label"><Icon name="pin" size={16} /> Today you're at</span>

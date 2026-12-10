@@ -629,3 +629,7 @@ p.center { text-align: center; }
 .summary-table td.total { background: var(--accent-soft); }
 .summary-now li { padding: 6px 0; border-bottom: 1px solid var(--line); }
 .summary-now li.warn strong { color: #b23a2f; }
+/* Grace reminder on the greeting banner */
+.hero-grace { color: #fff; margin: 14px 0 0; padding: 10px 0 0 14px; border-left: 3px solid rgba(255,255,255,0.45); max-width: 52ch; }
+.hero-grace p { color: #fff; margin: 0; font-family: var(--serif); font-style: italic; font-size: 1.02rem; line-height: 1.45; opacity: 0.95; }
+.hero-grace cite { color: rgba(255,255,255,0.8); display: block; margin-top: 4px; font-style: normal; font-size: 0.78rem; opacity: 0.75; }

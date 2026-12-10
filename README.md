@@ -33,6 +33,20 @@ School District product.
   carousel with one message from each category per day, each with a short note.
 - **Mindful moments:** a gentle prompt near the top of each hour while the app
   is open.
+- **Greeting banner:** a rotating reminder that difficult people usually just
+  don't know better yet (Marcus Aurelius, Epictetus, Seneca, Confucius and
+  others), separate from A Little Perspective.
+- **Wins Jar:** small good moments, saved and brought back on busy days.
+- **Nudges:** hourly mindful moments, water, lunch, a moment for herself and a
+  daily staff check-in. One at a time, at least 20 minutes apart.
+- **Evening mode:** after 5 PM, or once she closes the day, the briefing and
+  bell schedule fold away and "Your evening" shows ideas for the night.
+- **Launch note:** a short disclaimer each time the app opens.
+- **Tools:** email templates (fill in, copy or open in Mail; never sent or
+  stored), weekly summary, meeting prep (action items become tasks), absences
+  and coverage (fair suggestions), duties and event assignments, rooms /
+  testing spaces / Chromebook carts (double-booking alerts), groups, seating
+  and peer buddies, shout-outs, and drill runbooks with a timer and log.
 - **Settings:** her name, weekly pattern, one-day changes, bell schedule editor,
   alert preferences, mindful moments, backup and restore.
 

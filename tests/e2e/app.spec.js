@@ -42,6 +42,7 @@ test('dashboard answers where she is and shows the briefing', async ({ page }) =
     await expect(page.locator('.pinned-note')).toBeVisible();
   }
   await expect(page.locator('.hero-campus')).toHaveText('Cottonwood');
+  await expect(page.locator('.hero-grace cite')).not.toBeEmpty(); // a "they don't know better yet" reminder
   await expect(page.getByText('A Little Perspective')).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Cottonwood' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('.track').first()).toContainText('Grades 1–2');
