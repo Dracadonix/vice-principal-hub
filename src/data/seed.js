@@ -55,6 +55,10 @@ export const STARTER_SCHEDULES = [
   },
 ];
 
+// Bump this when starter schedules are added, so devices that already
+// opened the app receive the new ones once (existing schedules are kept).
+export const STARTER_VERSION = 2;
+
 export function starterSchedules(campus) {
   const now = new Date().toISOString();
   return STARTER_SCHEDULES.map((s) => ({
@@ -80,5 +84,22 @@ export async function seedIfEmpty() {
       await db.meta.put({ key: 'weeklyPattern', value: { ...DEFAULT_PATTERN } });
     }
     await db.meta.put({ key: 'seeded', value: new Date().toISOString() });
+    await db.meta.put({ key: 'starterVersion', value: STARTER_VERSION });
+  });
+  await addMissingStarterSchedules();
+}
+
+/** One-time top-up for devices set up before newer starter schedules existed. */
+export async function addMissingStarterSchedules() {
+  await db.transaction('rw', db.meta, db.bellSchedules, async () => {
+    const version = (await db.meta.get('starterVersion'))?.value || 1;
+    if (version >= STARTER_VERSION) return;
+    const existing = await db.bellSchedules.toArray();
+    for (const campus of ['cottonwood', 'idyllwild']) {
+      const names = new Set(existing.filter((s) => s.campus === campus).map((s) => s.name));
+      const missing = starterSchedules(campus).filter((s) => !names.has(s.name));
+      if (missing.length) await db.bellSchedules.bulkPut(missing);
+    }
+    await db.meta.put({ key: 'starterVersion', value: STARTER_VERSION });
   });
 }

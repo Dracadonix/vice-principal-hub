@@ -28,7 +28,7 @@ async function allRecords(page) {
 test('dashboard answers where she is and shows the briefing', async ({ page }) => {
   await open(page);
   await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
-  await expect(page.locator('.where-campus')).toHaveText('Cottonwood');
+  await expect(page.locator('.hero-campus')).toHaveText('Cottonwood');
   await expect(page.getByText('A Little Perspective')).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Cottonwood' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('.track').first()).toContainText('Grades 1–2');
@@ -39,21 +39,29 @@ test('dashboard answers where she is and shows the briefing', async ({ page }) =
 test('Wednesday uses the early-release schedules', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-09T12:30:00-08:00') });
   await page.goto('/');
-  await expect(page.locator('.where-campus')).toHaveText('Idyllwild');
+  await expect(page.locator('.hero-campus')).toHaveText('Idyllwild');
   await expect(page.locator('.track')).toHaveCount(3);
-  await expect(page.locator('.track').first()).toContainText('Grades 1–2 (Wednesday)');
+  await expect(page.locator('.track').first()).toContainText('Grades 1–2');
   await expect(page.locator('.track').first()).toContainText('Lunch');
+});
+
+test('any weekday schedule can be previewed', async ({ page }) => {
+  await open(page); // Thursday
+  await page.getByRole('button', { name: 'Wed', exact: true }).click();
+  await expect(page.locator('.periods').first()).toContainText('1:01 PM');
+  await page.getByRole('button', { name: 'Thu (today)' }).click();
+  await expect(page.locator('.track').first()).toContainText('Block 1');
 });
 
 test('one-day campus override changes today only', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: "Change today's campus" }).click();
   await page.locator('#override').selectOption('idyllwild');
-  await expect(page.locator('.where-campus')).toHaveText('Idyllwild');
+  await expect(page.locator('.hero-campus')).toHaveText('Idyllwild');
   await page.goto('/#/settings');
   await expect(page.getByLabel('Thursday')).toHaveValue('cottonwood');
   await page.goto('/');
-  await expect(page.locator('.where-campus')).toHaveText('Idyllwild');
+  await expect(page.locator('.hero-campus')).toHaveText('Idyllwild');
 });
 
 test('records persist, filter by campus, and the view never changes them', async ({ page }) => {

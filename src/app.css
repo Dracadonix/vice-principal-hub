@@ -246,3 +246,89 @@ blockquote { font-family: var(--serif); font-size: 1.2rem; line-height: 1.5; mar
 }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---------- Polish pass ---------- */
+:root { --radius: 18px; --shadow: 0 1px 2px rgba(45, 41, 36, 0.05), 0 8px 24px rgba(45, 41, 36, 0.06); }
+.icon { flex: none; display: block; }
+.with-icon { display: flex; align-items: center; gap: 8px; }
+.card { padding: 20px 22px; }
+.card-head { margin-bottom: 8px; }
+.btn { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Hero banner in campus colors */
+.hero {
+  position: relative; overflow: hidden; display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap;
+  padding: 28px 30px; margin-bottom: 20px; border-radius: 22px; color: #fff;
+  background:
+    radial-gradient(circle at 92% -20%, rgba(255,255,255,0.18) 0 120px, transparent 121px),
+    radial-gradient(circle at 70% 130%, rgba(255,255,255,0.10) 0 140px, transparent 141px),
+    linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 72%, #111));
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 30%, transparent);
+  border-bottom: 5px solid var(--accent-2);
+}
+.hero h1 { color: #fff; font-size: 2.2rem; margin: 2px 0 4px; }
+.hero-date { margin: 0; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.8rem; opacity: 0.85; font-weight: 600; }
+.hero-sub { margin: 0; opacity: 0.85; }
+.hero-where {
+  display: flex; flex-direction: column; gap: 2px; min-width: 230px; padding: 14px 18px; border-radius: 16px;
+  background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.25); backdrop-filter: blur(4px);
+}
+.hero-label { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; opacity: 0.9; font-weight: 600; }
+.hero-campus { font-family: var(--serif); font-size: 1.6rem; font-weight: 600; line-height: 1.2; }
+.hero-note { font-size: 0.85rem; opacity: 0.88; }
+.hero-btn { margin-top: 8px; align-self: flex-start; font: inherit; font-size: 0.85rem; font-weight: 600; color: #fff; background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.35); border-radius: 999px; padding: 7px 14px; cursor: pointer; min-height: 38px; }
+.hero-btn:hover { background: rgba(255,255,255,0.28); }
+.hero select { margin-top: 8px; color: var(--ink); }
+
+/* Dashboard layout: briefing beside bell schedule on wide screens */
+.dash-grid { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; }
+@media (max-width: 1400px) { .dash-grid { grid-template-columns: 1fr; } }
+
+/* Briefing */
+.brief-grid { gap: 6px 26px; }
+.brief-title { border-bottom: 0; padding-bottom: 0; margin-bottom: 4px; font-size: 0.92rem; color: var(--ink) !important; }
+.brief-icon { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; margin-right: 4px; background: var(--surface-2); color: var(--muted); }
+.tone-attention .brief-icon { background: var(--warn-soft); color: var(--warn); }
+.tone-today .brief-icon { background: var(--accent-soft); color: var(--accent); }
+.tone-waiting .brief-icon { background: #ece9f5; color: #5c5f86; }
+.tone-ahead .brief-icon { background: #eef0e6; color: #66703f; }
+.brief-group { padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--surface-2) 45%, white); }
+.brief-item { padding: 8px 8px; }
+.brief-item:hover:not(:disabled) { background: #fff; }
+.empty { margin: 4px 0 2px; font-size: 0.9rem; color: var(--muted); font-style: italic; }
+
+/* Bell schedule */
+.day-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }
+.chip { font: inherit; font-size: 0.82rem; font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); cursor: pointer; min-height: 36px; }
+.chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.track-name { color: var(--accent); }
+.bar { height: 6px; border-radius: 999px; background: var(--accent-soft); overflow: hidden; margin: -2px 0 6px; }
+.bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 60%, var(--accent-2))); }
+.hint { margin: 8px 0 0; }
+.periods li.now { background: var(--accent-soft); color: var(--accent); }
+
+/* Perspective */
+.perspective-card { position: relative; background: linear-gradient(135deg, #fffdf8, color-mix(in srgb, var(--accent-soft) 55%, #fffdf8)); border-left: 0; }
+.quote-mark { position: absolute; right: 18px; top: 46px; color: var(--accent); opacity: 0.14; }
+.quote-mark :global(svg), .quote-mark svg { width: 64px; height: 64px; }
+.perspective-card blockquote { font-size: 1.3rem; max-width: 52ch; }
+
+/* Navigation */
+.nav a { position: relative; color: var(--muted); }
+.nav a.active { background: var(--accent-soft); color: var(--accent); }
+.nav a.active::before { content: ''; position: absolute; left: -12px; top: 10px; bottom: 10px; width: 4px; border-radius: 0 4px 4px 0; background: var(--accent); }
+.topbar { backdrop-filter: blur(8px); background: color-mix(in srgb, var(--surface) 92%, transparent); }
+.brand-mark { border-radius: 13px; }
+
+@media (max-width: 960px) {
+  .nav a.active::before { left: -8px; }
+  .hero { padding: 22px 22px; }
+  .hero h1 { font-size: 1.9rem; }
+}
+@media (max-width: 640px) {
+  .nav a.active::before { display: none; }
+  .hero { flex-direction: column; align-items: stretch; padding: 20px; border-radius: 18px; }
+  .hero h1 { font-size: 1.6rem; }
+  .hero-where { min-width: 0; }
+  .brief-grid { grid-template-columns: 1fr; }
+}

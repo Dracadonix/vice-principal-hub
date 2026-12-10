@@ -5,6 +5,7 @@
   import { app, go } from '../../app/state.svelte.js';
   import { messageForDate, toggleFavorite } from './perspective.js';
   import { CATEGORIES } from './messages.js';
+  import Icon from '../../ui/Icon.svelte';
 
   let message = $state(null);
   const stateQ = liveQuery(() => db.meta.get('perspective'));
@@ -16,7 +17,7 @@
 {#if message}
   <section class="card perspective-card" aria-labelledby="persp-h">
     <div class="card-head">
-      <h2 id="persp-h">A Little Perspective</h2>
+      <h2 id="persp-h" class="with-icon"><Icon name="perspective" /> A Little Perspective</h2>
       <span class="small muted">{CATEGORIES[message.category]}</span>
     </div>
     <blockquote>{message.text}</blockquote>

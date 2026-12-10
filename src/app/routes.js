@@ -6,11 +6,11 @@ import Perspective from '../modules/perspective/Perspective.svelte';
 import Settings from '../modules/settings/Settings.svelte';
 
 export const ROUTES = [
-  { path: 'dashboard', label: 'Today', icon: '☀', component: Dashboard },
-  { path: 'tasks', label: 'Circle Back', icon: '↻', component: Tasks },
-  { path: 'calendar', label: 'Calendar', icon: '▦', component: Calendar },
-  { path: 'perspective', label: 'Perspective', icon: '❦', component: Perspective },
-  { path: 'settings', label: 'Settings', icon: '⚙', component: Settings },
+  { path: 'dashboard', label: 'Today', icon: 'today', component: Dashboard },
+  { path: 'tasks', label: 'Circle Back', icon: 'circle-back', component: Tasks },
+  { path: 'calendar', label: 'Calendar', icon: 'calendar', component: Calendar },
+  { path: 'perspective', label: 'Perspective', icon: 'perspective', component: Perspective },
+  { path: 'settings', label: 'Settings', icon: 'settings', component: Settings },
 ];
 
 export function resolveRoute(hash) {

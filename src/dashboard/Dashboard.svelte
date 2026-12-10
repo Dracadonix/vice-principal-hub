@@ -2,11 +2,12 @@
   import { liveQuery } from 'dexie';
   import { db } from '../data/db.js';
   import { campusForDate, DAY_LABELS, VIEW_LABELS } from '../data/campus.js';
-  import { addDays, formatTime, formatShortDate, weekdayKey } from '../data/dates.js';
-  import { setDayOverride, clearDayOverride, getMeta } from '../data/repo.js';
+  import { addDays, formatTime, formatShortDate, formatLongDate, weekdayKey, toMinutes } from '../data/dates.js';
+  import { setDayOverride, clearDayOverride } from '../data/repo.js';
   import { buildBriefing, bellStatus, schedulesFor } from '../awareness/briefing.js';
   import { app, toast, go } from '../app/state.svelte.js';
   import CampusBadge from '../ui/CampusBadge.svelte';
+  import Icon from '../ui/Icon.svelte';
   import PerspectiveCard from '../modules/perspective/PerspectiveCard.svelte';
 
   let { pattern, overrides } = $props();
@@ -19,27 +20,34 @@
   const todayCampus = $derived(campusForDate(app.today, pattern, overrides));
   const tomorrowCampus = $derived(campusForDate(addDays(app.today, 1), pattern, overrides));
   const todayOverride = $derived(overrides.find((o) => o.date === app.today));
+  const isCampus = (c) => c === 'cottonwood' || c === 'idyllwild';
 
   const briefing = $derived(buildBriefing({
-    today: app.today,
-    nowMin: app.nowMin,
-    view: app.view || 'both',
-    tasks: $tasksQ || [],
-    commitments: $commitmentsQ || [],
-    pattern,
-    overrides,
+    today: app.today, nowMin: app.nowMin, view: app.view || 'both',
+    tasks: $tasksQ || [], commitments: $commitmentsQ || [], pattern, overrides,
   }));
 
-  const todaysSchedules = $derived(schedulesFor($schedulesQ || [], todayCampus, weekdayKey(app.today)));
-  const bells = $derived(todaysSchedules.map((sch) => ({ sch, st: bellStatus(sch, app.nowMin) })));
+  // Bell schedule: today by default, or preview another weekday.
+  const DAYS = [['mon', 'Mon'], ['tue', 'Tue'], ['wed', 'Wed'], ['thu', 'Thu'], ['fri', 'Fri']];
+  const todayKey = $derived(weekdayKey(app.today));
+  let pickedDay = $state(null); // null = today
+  const shownDay = $derived(pickedDay || todayKey);
+  const isToday = $derived(shownDay === todayKey);
+  const bellCampus = $derived(
+    isToday && isCampus(todayCampus) ? todayCampus
+      : isCampus(app.view) ? app.view
+      : isCampus(pattern[shownDay]) ? pattern[shownDay] : 'idyllwild'
+  );
+  const shownSchedules = $derived(
+    isToday && !isCampus(todayCampus) ? [] : schedulesFor($schedulesQ || [], bellCampus, shownDay)
+  );
+  const bells = $derived(shownSchedules.map((sch) => ({ sch, st: isToday ? bellStatus(sch, app.nowMin) : null })));
   let openSchedule = $state(null);
 
   const greeting = $derived(app.nowMin < 720 ? 'Good morning' : app.nowMin < 1020 ? 'Good afternoon' : 'Good evening');
   const name = $derived($profileQ?.value?.name);
 
   let showOverride = $state(false);
-  let showFullDay = $state(false);
-
   async function changeToday(e) {
     const v = e.target.value;
     if (v === 'pattern') {
@@ -55,8 +63,13 @@
   function mins(n) {
     if (n == null) return '';
     if (n < 60) return `${n} min`;
-    return `${Math.floor(n / 60)} hr ${n % 60 ? `${n % 60} min` : ''}`.trim();
+    return `${Math.floor(n / 60)} hr${n % 60 ? ` ${n % 60} min` : ''}`;
   }
+  function progress(p) {
+    const a = toMinutes(p.start), b = toMinutes(p.end);
+    return Math.min(100, Math.max(0, ((app.nowMin - a) / (b - a)) * 100));
+  }
+  function shortName(n) { return n.replace(/\s*\(Wednesday\)$/, ''); }
 
   function openRecord(item) {
     if (!item.record) return;
@@ -65,19 +78,19 @@
   }
 </script>
 
-<section class="greeting">
-  <h1>{greeting}{name ? `, ${name}` : ''}.</h1>
-  <p class="muted">Showing {VIEW_LABELS[app.view] || 'Both Campuses'}.</p>
-</section>
-
-<div class="dash-grid">
-  <section class="card where" aria-labelledby="where-h">
-    <h2 id="where-h">Where you are today</h2>
-    <p class="where-campus campus-text-{todayCampus}">{DAY_LABELS[todayCampus]}</p>
-    {#if todayOverride}<p class="small muted">One-day change for today. Your weekly pattern is unchanged.</p>{/if}
-    <p class="small">Tomorrow: <strong>{DAY_LABELS[tomorrowCampus]}</strong></p>
+<section class="hero" aria-labelledby="hero-h">
+  <div class="hero-text">
+    <p class="hero-date">{formatLongDate(app.today)}</p>
+    <h1 id="hero-h">{greeting}{name ? `, ${name}` : ''}.</h1>
+    <p class="hero-sub">Showing {VIEW_LABELS[app.view] || 'Both Campuses'}</p>
+  </div>
+  <div class="hero-where">
+    <span class="hero-label"><Icon name="pin" size={16} /> Today you're at</span>
+    <span class="hero-campus">{DAY_LABELS[todayCampus]}</span>
+    {#if todayOverride}<span class="hero-note">One-day change · weekly pattern unchanged</span>{/if}
+    <span class="hero-note">Tomorrow: {DAY_LABELS[tomorrowCampus]}</span>
     {#if showOverride}
-      <label class="small" for="override">Change today only</label>
+      <label class="sr-only" for="override">Change today only</label>
       <select id="override" onchange={changeToday} value={todayOverride ? todayOverride.campus : 'pattern'}>
         <option value="pattern">Use my weekly pattern</option>
         <option value="idyllwild">Idyllwild</option>
@@ -86,57 +99,26 @@
         <option value="off">No school day</option>
       </select>
     {:else}
-      <button class="link" onclick={() => (showOverride = true)}>Change today's campus</button>
+      <button class="hero-btn" onclick={() => (showOverride = true)}>Change today's campus</button>
     {/if}
-  </section>
+  </div>
+</section>
 
-  <section class="card bell" aria-labelledby="bell-h">
-    <h2 id="bell-h">Bell schedule</h2>
-    {#if todayCampus === 'off'}
-      <p class="muted">No school today.</p>
-    {:else if bells.length === 0}
-      <p class="muted">No bell schedule set for {formatShortDate(app.today).split(',')[0]} at {DAY_LABELS[todayCampus]}. You can add one in Settings.</p>
-    {:else}
-      <ul class="tracks">
-        {#each bells as { sch, st } (sch.id)}
-          <li>
-            <button class="track" aria-expanded={openSchedule === sch.id} onclick={() => (openSchedule = openSchedule === sch.id ? null : sch.id)}>
-              <span class="track-name">{sch.name}</span>
-              <span class="track-now">
-                {#if st.current}<strong>{st.current.name}</strong> · {mins(st.remaining)} left
-                {:else if st.beforeSchool}Starts {formatTime(st.next.start)}
-                {:else if st.afterSchool}Day is done
-                {:else if st.next}Passing · {st.next.name} at {formatTime(st.next.start)}{/if}
-              </span>
-            </button>
-            {#if st.current && st.next}<p class="small muted track-next">Next: {st.next.name} at {formatTime(st.next.start)}</p>{/if}
-            {#if openSchedule === sch.id}
-              <ol class="periods">
-                {#each sch.periods as p}
-                  <li class:now={st.current === p}><span>{p.name}</span><span class="muted">{formatTime(p.start)}–{formatTime(p.end)}</span></li>
-                {/each}
-              </ol>
-            {/if}
-          </li>
-        {/each}
-      </ul>
-    {/if}
-  </section>
-
-  <section class="card briefing span-2" aria-labelledby="brief-h">
+<div class="dash-grid">
+  <section class="card briefing" aria-labelledby="brief-h">
     <div class="card-head">
-      <h2 id="brief-h">Daily briefing</h2>
+      <h2 id="brief-h" class="with-icon"><Icon name="bell" /> Daily briefing</h2>
       <div class="quick">
-        <button class="btn" onclick={() => go('tasks', 'new')}>+ Task</button>
-        <button class="btn" onclick={() => go('calendar', 'new')}>+ Commitment</button>
+        <button class="btn" onclick={() => go('tasks', 'new')}><Icon name="plus" size={16} /> Task</button>
+        <button class="btn" onclick={() => go('calendar', 'new')}><Icon name="plus" size={16} /> Commitment</button>
       </div>
     </div>
 
-    {#snippet group(title, items, empty, tone)}
-      <div class="brief-group">
-        <h3 class="brief-title tone-{tone}">{title} <span class="count">{items.length}</span></h3>
+    {#snippet group(title, icon, items, empty, tone)}
+      <div class="brief-group tone-{tone}">
+        <h3 class="brief-title"><span class="brief-icon"><Icon name={icon} size={16} /></span>{title}<span class="count">{items.length}</span></h3>
         {#if items.length === 0}
-          <p class="small muted">{empty}</p>
+          <p class="empty">{empty}</p>
         {:else}
           <ul class="brief-list">
             {#each items.slice(0, 6) as item (item.key)}
@@ -159,11 +141,60 @@
     {/snippet}
 
     <div class="brief-grid">
-      {@render group('Needs attention', briefing.needsAttention, 'Nothing urgent. Nice.', 'attention')}
-      {@render group('Coming up today', briefing.comingUp, 'Nothing else scheduled today.', 'today')}
-      {@render group('Waiting on someone', briefing.followUps, 'Not waiting on anyone.', 'waiting')}
-      {@render group('Looking ahead', briefing.lookingAhead, 'A quiet week ahead.', 'ahead')}
+      {@render group('Needs attention', 'alert', briefing.needsAttention, 'Nothing urgent. Nice.', 'attention')}
+      {@render group('Coming up today', 'clock', briefing.comingUp, 'Nothing else scheduled today.', 'today')}
+      {@render group('Waiting on someone', 'hourglass', briefing.followUps, 'Not waiting on anyone.', 'waiting')}
+      {@render group('Looking ahead', 'ahead', briefing.lookingAhead, 'A quiet week ahead.', 'ahead')}
     </div>
+  </section>
+
+  <section class="card bell" aria-labelledby="bell-h">
+    <div class="card-head">
+      <h2 id="bell-h" class="with-icon"><Icon name="clock" /> Bell schedule</h2>
+      <span class="small muted">{isToday ? 'Today' : DAYS.find(([k]) => k === shownDay)?.[1]} · {bellCampus === 'cottonwood' ? 'Cottonwood' : 'Idyllwild'}</span>
+    </div>
+    <div class="day-chips" role="group" aria-label="Show schedule for">
+      {#each DAYS as [k, label]}
+        <button class="chip" class:active={shownDay === k} aria-pressed={shownDay === k} onclick={() => { pickedDay = k === todayKey ? null : k; openSchedule = null; }}>
+          {label}{k === todayKey ? ' (today)' : ''}
+        </button>
+      {/each}
+    </div>
+
+    {#if isToday && !isCampus(todayCampus)}
+      <p class="empty">{todayCampus === 'off' ? 'No school today. Tap a weekday to see its schedule.' : 'Off-site today. Tap a weekday to see its schedule.'}</p>
+    {:else if bells.length === 0}
+      <p class="empty">No bell schedule set for this day. You can add one in Settings.</p>
+    {:else}
+      <ul class="tracks">
+        {#each bells as { sch, st } (sch.id)}
+          <li>
+            <button class="track" aria-expanded={openSchedule === sch.id || !isToday} onclick={() => (openSchedule = openSchedule === sch.id ? null : sch.id)}>
+              <span class="track-name">{shortName(sch.name)}</span>
+              <span class="track-now">
+                {#if !st}{formatTime(sch.periods[0].start)} – {formatTime(sch.periods.at(-1).end)}
+                {:else if st.current}<strong>{st.current.name}</strong> · {mins(st.remaining)} left
+                {:else if st.beforeSchool}Starts {formatTime(st.next.start)}
+                {:else if st.afterSchool}Done for the day
+                {:else if st.next}Passing · {st.next.name} at {formatTime(st.next.start)}{/if}
+              </span>
+            </button>
+            {#if st?.current}
+              <div class="bar" role="progressbar" aria-label="{st.current.name} progress" aria-valuenow={Math.round(progress(st.current))} aria-valuemin="0" aria-valuemax="100"><span style="width:{progress(st.current)}%"></span></div>
+              {#if st.next}<p class="small muted track-next">Next: {st.next.name} at {formatTime(st.next.start)}</p>{/if}
+            {/if}
+            {#if openSchedule === sch.id || !isToday}
+              <ol class="periods">
+                {#each sch.periods as p}
+                  <li class:now={st?.current === p}><span>{p.name}</span><span class="muted">{formatTime(p.start)}–{formatTime(p.end)}</span></li>
+                {/each}
+              </ol>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+      {#if isToday}<p class="small muted hint">Tap a grade group to see its full day.</p>{/if}
+    {/if}
   </section>
 
   <div class="span-2">

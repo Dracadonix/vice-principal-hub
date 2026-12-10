@@ -36,6 +36,19 @@ describe('records', () => {
     expect(await db.bellSchedules.count()).toBe(12);
     expect((await db.bellSchedules.get(s.id)).name).toBe('Mine');
   });
+  it('older devices get the new Wednesday schedules once, keeping their own edits', async () => {
+    await seedIfEmpty();
+    const wed = (await db.bellSchedules.toArray()).filter((s) => s.weekdays.includes('wed'));
+    await db.bellSchedules.bulkDelete(wed.map((s) => s.id));
+    await db.meta.put({ key: 'starterVersion', value: 1 }); // simulate an older device
+    const mine = (await db.bellSchedules.toArray())[0];
+    await saveBellSchedule({ ...mine, name: mine.name, periods: mine.periods.slice(0, 2) });
+    await seedIfEmpty();
+    expect(await db.bellSchedules.count()).toBe(12);
+    expect((await db.bellSchedules.get(mine.id)).periods).toHaveLength(2);
+    await seedIfEmpty();
+    expect(await db.bellSchedules.count()).toBe(12);
+  });
   it('a day override does not change the weekly pattern', async () => {
     await seedIfEmpty();
     const before = await getMeta('weeklyPattern');

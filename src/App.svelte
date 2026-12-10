@@ -8,6 +8,7 @@
   import { app, tick, setView } from './app/state.svelte.js';
   import { ROUTES, resolveRoute } from './app/routes.js';
   import Toasts from './ui/Toasts.svelte';
+  import Icon from './ui/Icon.svelte';
 
   let ready = $state(false);
   let failed = $state('');
@@ -85,7 +86,7 @@
   <nav class="nav" aria-label="Main">
     {#each ROUTES as r}
       <a href="#/{r.path}" class:active={current.route.path === r.path} aria-current={current.route.path === r.path ? 'page' : undefined}>
-        <span class="nav-icon" aria-hidden="true">{r.icon}</span>
+        <span class="nav-icon"><Icon name={r.icon} size={22} /></span>
         <span class="nav-label">{r.label}</span>
       </a>
     {/each}
