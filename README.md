@@ -7,20 +7,34 @@ A personal daily command center for an assistant principal who works at two
 campuses. It's an independent birthday project, not an official Hemet Unified
 School District product.
 
-## What's in this version (Milestone 1 birthday preview)
+## What's in this version
 
-- **Today (dashboard):** a greeting, where she is today, the bell schedule for
-  each grade group, a daily briefing (Needs attention, Coming up today,
-  Waiting on someone, Looking ahead), and A Little Perspective.
+- **Today (dashboard):** a pinned note from Caden, a greeting, where she is
+  today, A Little Perspective, the daily briefing (Needs attention, Coming up,
+  Outstanding follow-ups, Looking ahead) and the bell schedule with the current
+  period, time left and the next transition.
 - **Campus view:** Cottonwood, Idyllwild or Both Campuses. Switching only
   changes what is shown. Records are never moved or changed.
 - **Weekly pattern:** Idyllwild Monday to Wednesday and Cottonwood Thursday and
   Friday by default (editable). A one-day override changes a single date only.
 - **Circle Back:** tasks grouped as Today / Urgent, Waiting on someone and Later.
-- **Calendar:** meetings, duties, appointments and events. Overlaps are flagged.
-- **A Little Perspective:** 60 messages with favorites, history and category filters.
+- **Calendar:** meetings, duties, appointments, events and special days
+  (minimum days, assemblies, delays, drills). Overlaps are flagged.
+- **Walkthroughs:** classroom visit notes with ratings for routines, engagement,
+  clarity and climate. "Create follow-up task" adds a linked Circle Back task.
+- **Restorative Check-In:** a step-by-step reflection for kids about 7 to 9,
+  with calm-down activities, a timer and an adult summary. Saved summaries
+  never include names.
+- **End-of-Day Reset:** capture thoughts, review open tasks, star up to three
+  priorities for tomorrow and close the day. Once closed, the briefing and bell
+  schedule tuck away until the next day. Priorities show up in the next
+  morning's briefing.
+- **A Little Perspective:** 172 messages in 8 categories. The dashboard shows a
+  carousel with one message from each category per day, each with a short note.
+- **Mindful moments:** a gentle prompt near the top of each hour while the app
+  is open.
 - **Settings:** her name, weekly pattern, one-day changes, bell schedule editor,
-  backup and restore.
+  alert preferences, mindful moments, backup and restore.
 
 ## Run it on a computer
 
@@ -36,11 +50,10 @@ npm run test:e2e     # browser tests (run npm run build first)
 
 ## Publish it (free)
 
-The `dist/` folder is the whole app, and any static host will serve it. The
-quickest option is Netlify Drop: sign in at app.netlify.com, open
-app.netlify.com/drop, and drag the `dist` folder onto the page. To update
-later, open the site's Deploys page and drag the new `dist` folder onto it.
-The data on her device stays as it is.
+The repository is public and deploys to GitHub Pages on every push to `main`
+(`.github/workflows/pages.yml` runs the tests, builds with the right base path
+and publishes). The live app is at https://dracadonix.github.io/vice-principal-hub/.
+Her data never goes into the repository; it stays on her device.
 
 On her iPad, open the site in Safari, tap Share, then **Add to Home Screen**.
 From then on, open it from the Home Screen icon. That keeps her data from being
@@ -54,8 +67,9 @@ src/
   App.svelte              app shell: header, campus view, navigation
   app/                    routes and shared app state (clock, view, toasts)
   dashboard/              Today screen
-  modules/                one folder per feature (tasks, calendar, perspective, settings)
-  awareness/briefing.js   daily briefing rules (read-only, never changes data)
+  modules/                one folder per feature (tasks, calendar, walkthroughs, checkin,
+                          reset, perspective, mindful, settings)
+  awareness/              briefing helpers and the awareness engine (read-only, never changes data)
   data/                   database, campus rules, dates, saving functions, first-run setup
   backup/backup.js        export, validation and restore
   ui/                     small shared components

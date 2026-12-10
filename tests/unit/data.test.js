@@ -193,3 +193,26 @@ describe('End-of-Day Reset', () => {
     expect(JSON.stringify(await db.tasks.toArray())).toBe(before);
   });
 });
+
+describe('backup covers every module', () => {
+  it('round-trips walkthrough links, check-ins and day resets', async () => {
+    const { saveCheckIn } = await import('../../src/data/repo.js');
+    const w = await saveWalkthrough({ campus: 'cottonwood', date: '2026-12-10', room: '3' });
+    const t = await createTaskFromWalkthrough(w.id);
+    await saveCheckIn({ campus: 'shared', date: '2026-12-10', happened: 'swing', feelings: ['mad'], studentName: 'nope' });
+    await closeDay('2026-12-10', { thoughts: 'ok', priorityTaskIds: [t.id] });
+    const file = await buildBackup();
+    expect(validateBackup(file).ok).toBe(true);
+    expect(file.data.checkIns[0].studentName).toBeUndefined();
+    await db.walkthroughs.clear(); await db.tasks.clear(); await db.checkIns.clear(); await db.dayResets.clear();
+    await restoreBackup(file, 'replace');
+    expect((await db.walkthroughs.get(w.id)).linkedTaskIds).toEqual([t.id]);
+    expect((await db.tasks.get(t.id)).walkthroughId).toBe(w.id);
+    expect(await db.checkIns.count()).toBe(1);
+    expect((await db.dayResets.get('2026-12-10')).priorityTaskIds).toEqual([t.id]);
+    // a broken link is rejected
+    const bad = JSON.parse(JSON.stringify(file));
+    bad.data.tasks[0].walkthroughId = 'missing';
+    expect(validateBackup(bad).ok).toBe(false);
+  });
+});
