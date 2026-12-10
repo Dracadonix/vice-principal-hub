@@ -9,6 +9,7 @@
   import { ROUTES, NAV_ROUTES, resolveRoute } from './app/routes.js';
   import Toasts from './ui/Toasts.svelte';
   import Icon from './ui/Icon.svelte';
+  import Disclaimer from './ui/Disclaimer.svelte';
   import MindfulMoment from './modules/mindful/MindfulMoment.svelte';
   import { startLive, computeBriefing } from './app/live.svelte.js';
   startLive();
@@ -125,5 +126,6 @@
   </main>
 </div>
 
-{#if ready}<MindfulMoment />{/if}
+{#if ready}<MindfulMoment />
+<Disclaimer />{/if}
 <Toasts />

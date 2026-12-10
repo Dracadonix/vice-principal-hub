@@ -13,6 +13,8 @@
   import Icon from '../ui/Icon.svelte';
   import WinsJar from '../modules/wins/WinsJar.svelte';
   import { winForToday, isBusyDay } from '../modules/wins/wins.js';
+  import EveningCard from '../modules/evening/EveningCard.svelte';
+  import { isEvening } from '../modules/evening/ideas.js';
   import PerspectiveCard from '../modules/perspective/PerspectiveCard.svelte';
 
   let { pattern, overrides } = $props();
@@ -67,8 +69,12 @@
   const todayReset = $derived(live.dayResets.find((r) => r.date === app.today));
   const dayClosed = $derived(!!todayReset?.closedAt);
   const tomorrowPriorities = $derived((todayReset?.priorityTaskIds || []).map((id) => live.tasks.find((t) => t.id === id)).filter(Boolean));
+  // Evening mode: after the evening hour, work tucks away too.
+  const eveningHour = $derived(live.meta.eveningPrefs?.startHour ?? 17);
+  const evening = $derived(isEvening(app.nowMin, eveningHour));
+  const tucked = $derived(dayClosed || evening);
   let peek = $state(false);
-  $effect(() => { if (!dayClosed) peek = false; });
+  $effect(() => { if (!tucked) peek = false; });
 
   // Wins jar: on busy or hard days, bring back a past win.
   const busy = $derived(isBusyDay(briefing));
@@ -153,13 +159,21 @@
       <ol>{#each tomorrowPriorities as t}<li>{t.title}</li>{/each}</ol>
     {/if}
     <div class="row wrap center">
-      <button class="btn" onclick={() => (peek = !peek)} aria-expanded={peek}>{peek ? 'Tuck work away' : "Peek at today's work"}</button>
       <button class="link" onclick={() => go('reset')}>Open the reset</button>
     </div>
   </section>
 {/if}
 
-<div class="tuck" class:tucked={dayClosed && !peek} inert={dayClosed && !peek}>
+{#if evening}<EveningCard />{/if}
+
+{#if tucked}
+  <button class="work-toggle" aria-expanded={peek} onclick={() => (peek = !peek)}>
+    <span class="check" aria-hidden="true">✓</span> Work stuff, done for today
+    <span class="push small">{peek ? 'Tuck away' : 'Show'}</span>
+  </button>
+{/if}
+
+<div class="tuck" class:tucked={tucked && !peek} inert={tucked && !peek}>
 <div class="tuck-inner">
 <div class="dash-grid">
   <section class="card briefing" aria-labelledby="brief-h">
@@ -276,6 +290,6 @@
 </div>
 </div>
 
-{#if !dayClosed && app.nowMin >= 840}
+{#if !tucked && app.nowMin >= 840}
   <p class="close-day-prompt"><button class="btn" onclick={() => go('reset')}><Icon name="moon" size={18} /> Done for today? Close your day</button></p>
 {/if}

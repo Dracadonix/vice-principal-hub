@@ -3,6 +3,11 @@ import { test, expect } from '@playwright/test';
 // Thursday 2026-12-10, 9:05 AM Pacific: a Cottonwood day.
 const NOW = new Date('2026-12-10T09:05:00-08:00');
 
+// The once-per-launch disclaimer is tested on its own; skip it elsewhere.
+test.beforeEach(async ({ page }, info) => {
+  if (!info.title.includes('disclaimer')) await page.addInitScript(() => sessionStorage.setItem('apa.disclaimerSeen', '1'));
+});
+
 async function open(page, path = '/') {
   await page.clock.install({ time: NOW });
   await page.goto(path);
@@ -292,7 +297,7 @@ test('closing the day gently tucks away the briefing and bells', async ({ page }
   await expect(page.getByRole('heading', { name: 'Daily briefing' })).not.toBeInViewport();
   await expect(page.locator('.pinned-note')).toBeVisible();
   await expect(page.locator('.perspective-card')).toBeVisible();
-  await page.getByRole('button', { name: "Peek at today's work" }).click();
+  await page.getByRole('button', { name: /Work stuff, done for today/ }).click();
   await expect(page.locator('.tuck')).not.toHaveClass(/tucked/);
   await page.reload();
   await expect(page.locator('.tuck')).toHaveClass(/tucked/);
@@ -421,4 +426,40 @@ test('wins jar collects wins and brings one back on a busy day', async ({ page }
   await page.getByRole('button', { name: 'Save' }).click();
   await page.goto('/#/dashboard');
   await expect(page.locator('.win-remember')).toBeVisible();
+});
+
+test('a short disclaimer shows each time the app is opened', async ({ page, context }) => {
+  await page.goto('/');
+  const dlg = page.getByRole('dialog', { name: 'A quick note' });
+  await expect(dlg).toContainText('not an official Hemet Unified School District app');
+  await expect(dlg).toContainText('stays only on this device');
+  await dlg.getByRole('button', { name: 'Got it' }).click();
+  await expect(dlg).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.hero-campus')).toBeVisible();
+  await expect(dlg).toHaveCount(0); // not again while the app stays open
+  const again = await context.newPage();
+  await again.goto('/');
+  await expect(again.getByRole('dialog', { name: 'A quick note' })).toBeVisible(); // next launch
+});
+
+test('after 5 PM work tucks away and evening ideas appear', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-10T17:20:00-08:00') });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Your evening' })).toBeVisible();
+  await expect(page.locator('.evening')).toContainText('Cheap and cozy');
+  await expect(page.locator('.evening')).toContainText('Fun with friends');
+  await expect(page.locator('.tuck')).toHaveClass(/tucked/);
+  const first = await page.locator('.evening-text').first().innerText();
+  await page.getByRole('button', { name: 'Another idea' }).first().click();
+  await expect(page.locator('.evening-text').first()).not.toHaveText(first);
+  await page.getByRole('button', { name: /Work stuff, done for today/ }).click();
+  await expect(page.getByRole('heading', { name: 'Daily briefing' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/now/evening.png', fullPage: false });
+  // Turn it off in Settings
+  await page.goto('/#/settings');
+  await page.getByLabel('Starts at').selectOption('0');
+  await page.goto('/#/dashboard');
+  await expect(page.locator('.evening')).toHaveCount(0);
+  await expect(page.locator('.tuck')).not.toHaveClass(/tucked/);
 });

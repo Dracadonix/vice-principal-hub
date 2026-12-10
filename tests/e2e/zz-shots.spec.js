@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 test.use({ viewport: { width: 1180, height: 820 } });
 test('current look', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('apa.disclaimerSeen', '1'));
   await page.clock.install({ time: new Date('2026-12-10T09:20:00-08:00') });
   await page.goto('/');
   await page.evaluate(() => new Promise((r) => {

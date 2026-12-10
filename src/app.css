@@ -551,3 +551,22 @@ label.check { display: flex; align-items: center; gap: 8px; flex-direction: row;
 .mindful.nudge-water { border-top-color: #4a90c2; }
 .mindful.nudge-lunch { border-top-color: #d98b3a; }
 .mindful.nudge-me { border-top-color: #9b6bb5; }
+/* Disclaimer on open */
+.disclaimer-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(30, 28, 25, 0.35); display: grid; place-items: center; padding: 20px; }
+.disclaimer { width: min(440px, 100%); background: var(--surface); border-radius: 20px; padding: 24px 26px; box-shadow: 0 20px 50px rgba(0,0,0,.2); border-top: 5px solid var(--accent); }
+.disclaimer h2 { margin: 0 0 8px; font-family: var(--serif); }
+.disclaimer p { font-size: 0.95rem; line-height: 1.5; }
+.disclaimer .btn { width: 100%; justify-content: center; margin-top: 6px; }
+/* Evening mode */
+.evening { background: linear-gradient(160deg, #26304f, #3b3358 60%, #5a3d55); color: #f5f1ea; border: 0; }
+.evening h2 { color: #fff; font-family: var(--serif); font-size: 1.6rem; }
+.evening .icon { color: #f6d58e; }
+.evening-reminder { font-family: var(--serif); font-size: 1.25rem; line-height: 1.5; max-width: 60ch; }
+.evening-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 14px 0; }
+.evening-idea { background: rgba(255,255,255,0.09); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.evening-label { text-transform: uppercase; letter-spacing: 1.5px; font-size: 0.72rem; color: #f6d58e; margin: 0; font-weight: 650; }
+.evening-text { margin: 0; flex: 1; }
+.evening .link, .evening .muted { color: #e9dfff; }
+.work-toggle { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 14px; padding: 14px 18px; border-radius: var(--radius); border: 1px dashed var(--line); background: var(--surface); font: inherit; color: var(--muted); cursor: pointer; }
+.work-toggle .check { width: 26px; height: 26px; border-radius: 999px; background: #3f8f5b; color: white; display: grid; place-items: center; font-weight: 700; }
+.work-toggle span.push { margin-left: auto; }

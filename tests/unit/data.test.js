@@ -238,3 +238,16 @@ describe('tool records (schema v3)', () => {
     expect(validateBackup(old).ok).toBe(true);
   });
 });
+
+describe('Perspective each open', () => {
+  it('shows a fresh set each time the app opens, one per category', async () => {
+    const { setForThisOpen, _resetSessionForTests } = await import('../../src/modules/perspective/perspective.js');
+    _resetSessionForTests();
+    const a = await setForThisOpen('2026-12-10');
+    expect(new Set(a.map((m) => m.category)).size).toBe(8);
+    expect(await setForThisOpen('2026-12-10')).toBe(a); // same while the app stays open
+    _resetSessionForTests();
+    const b = await setForThisOpen('2026-12-10');
+    expect(b.filter((m) => a.some((x) => x.id === m.id))).toHaveLength(0);
+  });
+});

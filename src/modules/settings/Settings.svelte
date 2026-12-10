@@ -1,4 +1,5 @@
 <script>
+  import { live } from '../../app/live.svelte.js';
   import { liveQuery } from 'dexie';
   import { db } from '../../data/db.js';
   import { setMeta, clearDayOverride, saveBellSchedule } from '../../data/repo.js';
@@ -259,6 +260,17 @@
       {#if mindful.me.enabled}<label>At<input type="time" value={mindful.me.time} onchange={(e) => setMindful({ me: { ...mindful.me, time: e.target.value } })} /></label>{/if}
     </div>
   </div>
+</section>
+
+<section class="card">
+  <h2>Evening mode</h2>
+  <p class="small muted">After this time, the briefing and bell schedule fold away under "Work stuff, done for today", and the Today page shows ideas for the evening instead.</p>
+  <label>Starts at
+    <select value={live.meta.eveningPrefs?.startHour ?? 17} onchange={async (e) => { await setMeta('eveningPrefs', { startHour: Number(e.target.value) }); toast('Evening mode updated.'); }}>
+      <option value={0}>Off</option>
+      {#each [15, 16, 17, 18, 19, 20] as h}<option value={h}>{hourLabel(h)}</option>{/each}
+    </select>
+  </label>
 </section>
 
 <Backup />

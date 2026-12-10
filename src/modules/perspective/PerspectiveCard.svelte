@@ -3,7 +3,7 @@
   import { liveQuery } from 'dexie';
   import { db } from '../../data/db.js';
   import { app, go } from '../../app/state.svelte.js';
-  import { dailySet, toggleFavorite } from './perspective.js';
+  import { setForThisOpen, toggleFavorite } from './perspective.js';
   import { CATEGORIES } from './messages.js';
   import Icon from '../../ui/Icon.svelte';
 
@@ -13,7 +13,7 @@
   const stateQ = liveQuery(() => db.meta.get('perspective'));
   const isFav = $derived(message && ($stateQ?.value?.favorites || []).includes(message.id));
 
-  onMount(async () => { set = await dailySet(app.today); });
+  onMount(async () => { set = await setForThisOpen(app.today); });
   const prev = () => (i = (i - 1 + set.length) % set.length);
   const next = () => (i = (i + 1) % set.length);
 
