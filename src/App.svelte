@@ -13,7 +13,9 @@
   import Disclaimer from './ui/Disclaimer.svelte';
   import MindfulMoment from './modules/mindful/MindfulMoment.svelte';
   import { startLive, computeBriefing } from './app/live.svelte.js';
+  import { gate, startGate, OWNER_PATH } from './keepsake/gate.svelte.js';
   startLive();
+  startGate();
 
   let ready = $state(false);
   let failed = $state('');
@@ -21,14 +23,36 @@
   const patternQ = liveQuery(() => db.meta.get('weeklyPattern'));
   const overridesQ = liveQuery(() => db.dayOverrides.toArray());
 
-  let current = $state(resolveRoute(location.hash));
+  // Hidden-until-revealed pages load on demand, so nothing of them is in
+  // her app until the owner reveals them (see src/keepsake/).
+  let hash = $state(location.hash);
+  let extra = $state(null); // { route } once revealed
+  $effect(() => {
+    if (!gate.published) { extra = null; return; }
+    let gone = false;
+    import('./keepsake/recipient.js').then((m) => { if (!gone && gate.published) extra = { route: m.route }; });
+    return () => { gone = true; };
+  });
+  const navRoutes = $derived.by(() => {
+    if (!extra) return NAV_ROUTES;
+    const i = NAV_ROUTES.findIndex((r) => r.path === 'perspective');
+    return [...NAV_ROUTES.slice(0, i), extra.route, ...NAV_ROUTES.slice(i)];
+  });
+  function resolve(h) {
+    const path = (h || '').replace(/^#\/?/, '').split('/')[0];
+    if (path === OWNER_PATH) return { route: { path: OWNER_PATH, owner: true }, arg: '' };
+    if (extra && gate.published && path === extra.route.path) return { route: extra.route, arg: '' };
+    return resolveRoute(h);
+  }
+  const current = $derived(resolve(hash));
+  const loadOwner = () => import('./keepsake/Admin.svelte');
 
   let topbarH = $state(72);
   let moreOpen = $state(false);
 
   onMount(() => {
     const onHash = () => {
-      current = resolveRoute(location.hash);
+      hash = location.hash;
       window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', onHash);
@@ -96,7 +120,7 @@
   </header>
 
   <nav class="nav" aria-label="Main">
-    {#each NAV_ROUTES as r}
+    {#each navRoutes as r}
       <a href="#/{r.path}" class:secondary={!r.phone} onclick={() => (moreOpen = false)} class:active={current.route.path === r.path || (r.path === 'tools' && current.route.tool)} aria-current={current.route.path === r.path ? 'page' : undefined}>
         <span class="nav-icon"><Icon name={r.icon} size={22} /></span>
         <span class="nav-label">{r.label}</span>
@@ -112,7 +136,7 @@
   {#if moreOpen}
     <div class="more-backdrop" onclick={() => (moreOpen = false)} aria-hidden="true"></div>
     <div class="more-sheet" id="more-sheet" role="menu" aria-label="More sections">
-      {#each NAV_ROUTES.filter((r) => !r.phone) as r}
+      {#each navRoutes.filter((r) => !r.phone) as r}
         <a role="menuitem" href="#/{r.path}" class:active={current.route.path === r.path || (r.path === 'tools' && current.route.tool)} onclick={() => (moreOpen = false)}><Icon name={r.icon} size={22} /> {r.label}{#if r.path === 'whats-new' && seen.release}<span class="new-badge">New v{VERSION}</span>{/if}</a>
       {/each}
     </div>
@@ -121,6 +145,8 @@
   <main class="main">
     {#if failed}
       <div class="card error-card">{failed}</div>
+    {:else if ready && current.route.owner}
+      {#await loadOwner() then m}<m.default />{/await}
     {:else if ready}
       <Page arg={current.arg} {pattern} {overrides} />
     {:else}

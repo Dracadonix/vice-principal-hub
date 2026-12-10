@@ -108,6 +108,7 @@
   }
   function shortName(n) { return n.replace(/\s*\(Wednesday\)$/, ''); }
 
+  import KeepsakeSlot from '../keepsake/Slot.svelte';
 </script>
 
 <aside class="pinned-note" aria-label="A note for you">
@@ -115,6 +116,7 @@
   <p class="pinned-text">"Happy Birthday Mom, I love you, Hope this helps"</p>
   <p class="pinned-sign">-Caden</p>
 </aside>
+<KeepsakeSlot />
 
 <section class="hero" aria-labelledby="hero-h">
   <div class="hero-text">

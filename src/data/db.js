@@ -6,7 +6,7 @@ import Dexie from 'dexie';
 // The internal name stays as-is so existing data keeps loading after the
 // app was renamed to Assistant Principal Assistant.
 export const DB_NAME = 'vice-principal-hub';
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export const db = new Dexie(DB_NAME);
 
@@ -70,6 +70,15 @@ db.version(3).stores({
 db.version(4).stores({
   // Small good moments she wants to remember: { text, date, campus }
   wins: 'id, date, campus',
+});
+
+// Version 5 adds the private keepsake collection (see src/keepsake/).
+// These tables are deliberately NOT in BACKUP_TABLES: normal backups,
+// restores and restore points never read, write or clear them.
+db.version(5).stores({
+  keepsakes: 'id, status',
+  keepsakePhotos: 'id, messageId',
+  keepsakeState: 'key',
 });
 
 /** Tables included in a normal backup, in restore order. */
