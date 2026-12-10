@@ -619,3 +619,29 @@ test('tools: weekly summary', async ({ page }) => {
   await page.getByRole('button', { name: 'Previous week' }).click();
   await expect(page.getByRole('button', { name: 'This week' })).toBeVisible();
 });
+
+test('restorative check-in adapts to TK–K and middle school', async ({ page }) => {
+  await open(page, '/#/check-in');
+  await page.getByRole('radio', { name: 'TK–K' }).click();
+  await expect(page.locator('.kid-big')).toContainText("Let's figure it out together");
+  await page.getByRole('button', { name: "Let's start" }).click();
+  await expect(page.getByRole('button', { name: /Bunny breaths/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.getByRole('button', { name: /Didn't get a turn/ }).click();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await expect(page.locator('.kid-choice')).toHaveCount(5); // just a few big faces
+  await page.getByRole('button', { name: 'Start over' }).click();
+  await page.getByRole('radio', { name: 'Grades 6–8' }).click();
+  await expect(page.locator('.kid-big')).toContainText('not a punishment');
+  await page.getByRole('button', { name: "Let's start" }).click();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.getByRole('button', { name: /Online \/ phone/ }).click();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.getByRole('button', { name: /Disrespected/ }).click();
+  await page.locator('.steps button').last().click();
+  await expect(page.locator('dl.summary')).toContainText('Grades 6–8');
+  await expect(page.locator('dl.summary')).toContainText('Online / phone');
+  await page.getByRole('button', { name: 'Save summary' }).click();
+  await page.reload();
+  await expect(page.getByRole('radio', { name: 'Grades 6–8' })).toHaveAttribute('aria-checked', 'true'); // remembered
+});
