@@ -673,6 +673,9 @@ test('student corner: games, jokes and good news printables', async ({ page }) =
   await page.getByRole('button', { name: 'Rock', exact: true }).click();
   await page.clock.runFor(2000);
   await expect(page.locator('.game-status')).toHaveText(/You win|Computer wins|tie/);
+  await expect(page.locator('.rps-hunch')).toHaveText(/hunch you'd pick rock/); // smart opens expecting rock
+  for (let i = 0; i < 4; i++) { await page.getByRole('button', { name: 'Rock', exact: true }).click(); await page.clock.runFor(2000); }
+  await expect(page.locator('.game-score')).toHaveText(/Computer [345]/); // learned the habit (a little randomness on purpose)
   // Jokes adapt to the grade level
   await page.getByRole('tab', { name: /Jokes and riddles/ }).click();
   await page.getByRole('radio', { name: 'Grades 6–8' }).click();

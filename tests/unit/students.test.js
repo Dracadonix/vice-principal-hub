@@ -35,7 +35,7 @@ describe('student corner', () => {
   });
 });
 
-import { bestMove, mediumMove, smartRps } from '../../src/modules/students/ttt.js';
+import { bestMove, mediumMove, smartRps, smartRpsPlay } from '../../src/modules/students/ttt.js';
 describe('smarter games', () => {
   // Play every possible game against the hard computer: it must never lose.
   function explore(board, turn, stats) {
@@ -58,5 +58,56 @@ describe('smarter games', () => {
     const rng = seeded(11);
     const picks = Array.from({ length: 30 }, (_, i) => smartRps(Array(i + 3).fill('rock'), rng));
     expect(picks.filter((p) => p === 'paper').length).toBeGreaterThan(20);
+  });
+});
+
+describe('smart rock-paper-scissors beats common kid habits quickly', () => {
+  const M = ['rock', 'paper', 'scissors'];
+  const B = { rock: 'paper', paper: 'scissors', scissors: 'rock' };
+  // Plays `n` rounds; returns how the computer did in rounds 7..n (after a short warm-up)
+  function play(kid, n = 30, seed = 3) {
+    const rng = seeded(seed), h = [];
+    let cpuWins = 0, kidWins = 0;
+    for (let i = 0; i < n; i++) {
+      const you = kid(h, i);
+      const { move: cpu } = smartRpsPlay(h, rng);
+      const r = rpsResult(you, cpu);
+      if (i >= 6) { if (r === 'lose') cpuWins++; if (r === 'win') kidWins++; }
+      h.push({ you, cpu });
+    }
+    return { cpuWins, kidWins, rounds: n - 6 };
+  }
+  const kids = {
+    'always rock': () => 'rock',
+    'cycles rock, paper, scissors': (h, i) => M[i % 3],
+    'cycles backwards': (h, i) => M[(300 - i) % 3],
+    'rock, rock, paper pattern': (h, i) => ['rock', 'rock', 'paper'][i % 3],
+    'keeps a winner, switches after losing': (h) => {
+      if (!h.length) return 'rock';
+      const l = h[h.length - 1], r = rpsResult(l.you, l.cpu);
+      return r === 'win' ? l.you : r === 'lose' ? B[l.cpu] : B[l.you];
+    },
+    'copies the computer': (h) => (h.length ? h[h.length - 1].cpu : 'scissors'),
+    'plays what beats the computer\'s last pick': (h) => (h.length ? B[h[h.length - 1].cpu] : 'paper'),
+    'favors paper a lot': (h, i) => (i % 4 === 3 ? 'rock' : 'paper'),
+  };
+  for (const [name, kid] of Object.entries(kids)) {
+    it(`wins most rounds against a kid who ${name}`, () => {
+      for (const seed of [1, 2, 3]) {
+        const { cpuWins, kidWins, rounds } = play(kid, 30, seed);
+        expect(cpuWins / rounds).toBeGreaterThan(0.6);
+        expect(kidWins).toBeLessThan(cpuWins / 2);
+      }
+    });
+  }
+  it('is fair against a truly random kid (no crash, roughly even)', () => {
+    const r = seeded(99);
+    const { cpuWins, kidWins } = play(() => M[Math.floor(r() * 3)], 200, 5);
+    expect(cpuWins + kidWins).toBeGreaterThan(50);
+  });
+  it('opens with paper and reports its guess', () => {
+    expect(smartRpsPlay([], () => 0.5)).toEqual({ move: 'paper', guess: 'rock' });
+    const p = smartRpsPlay(Array(6).fill({ you: 'rock', cpu: 'scissors' }), () => 0.5);
+    expect(p).toEqual({ move: 'paper', guess: 'rock' });
   });
 });

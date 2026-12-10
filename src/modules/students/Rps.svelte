@@ -1,8 +1,9 @@
 <script>
-  import { RPS, rpsResult, smartRps } from './ttt.js';
+  import { RPS, rpsResult, smartRpsPlay } from './ttt.js';
   let smart = $state(localStorage.getItem('apa.rpsSmart') === '1');
   $effect(() => localStorage.setItem('apa.rpsSmart', smart ? '1' : '0'));
-  let history = [];
+  let history = []; // { you, cpu } for this session only, never saved
+  let hunch = $state(null);
   let phase = $state('pick'); // pick | count | show
   let count = $state('');
   let you = $state(null);
@@ -18,8 +19,12 @@
     words.forEach((w, i) => setTimeout(() => {
       count = w;
       if (i === words.length - 1) {
-        cpu = smart ? smartRps(history) : RPS[Math.floor(Math.random() * 3)][0];
-        history = [...history, you].slice(-30);
+        if (smart) {
+          const p = smartRpsPlay(history);
+          cpu = p.move;
+          hunch = p.guess === you ? p.guess : null;
+        } else { cpu = RPS[Math.floor(Math.random() * 3)][0]; hunch = null; }
+        history = [...history, { you, cpu }].slice(-30);
         score[rpsResult(you, cpu)] += 1;
         phase = 'show';
       }
@@ -41,6 +46,7 @@
       <div><span class="rps-big">{icon(cpu)}</span><p>Computer</p></div>
     </div>
     <p class="game-status" aria-live="polite">{outcome === 'win' ? 'You win! 🎉' : outcome === 'lose' ? 'Computer wins!' : "It's a tie!"}</p>
+    {#if smart && hunch}<p class="small muted center rps-hunch">I had a hunch you'd pick {hunch}! 🤔</p>{/if}
   {:else}
     <p class="game-status">Pick one!</p>
   {/if}

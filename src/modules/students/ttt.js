@@ -78,20 +78,111 @@ export function computerMove(level, b, me, them, rng = Math.random) {
   return level === 'hard' ? bestMove(b, me, them, rng) : level === 'medium' ? mediumMove(b, me, them, rng) : easyMove(b, me, them, rng);
 }
 
+const MOVES = ['rock', 'paper', 'scissors'];
 const BEATS = { rock: 'paper', paper: 'scissors', scissors: 'rock' };
+const shift = (m, k) => MOVES[(MOVES.indexOf(m) + k + 3) % 3];
+const rel = (from, to) => (MOVES.indexOf(to) - MOVES.indexOf(from) + 3) % 3; // 0 stay, 1 up, 2 down
+const mostCommon = (list) => {
+  if (!list.length) return null;
+  const c = {};
+  let best = null;
+  for (let i = 0; i < list.length; i++) { // later items win ties, so it adapts fast
+    const k = list[i];
+    c[k] = (c[k] || 0) + 1 + i / 100;
+    if (best === null || c[k] >= c[best]) best = k;
+  }
+  return best;
+};
+const kidResult = (r) => rpsResult(r.you, r.cpu);
 
 /**
- * Smart rock-paper-scissors: looks at what the player tends to pick after their
- * last pick (and overall), guesses their next move and plays what beats it.
- * Stays a little random so it is never perfectly predictable.
+ * Ways a kid's next pick can be guessed from what happened so far.
+ * Each looks at past rounds ({you, cpu}) and returns a guess or null.
  */
+const PREDICTORS = {
+  // Picks the same thing a lot lately
+  favorite: (h) => mostCommon(h.slice(-6).map((r) => r.you)),
+  // After rock they tend to pick...
+  after1: (h) => {
+    if (h.length < 2) return null;
+    const last = h[h.length - 1].you;
+    return mostCommon(h.slice(1).filter((_, i) => h[i].you === last).map((r) => r.you));
+  },
+  // After rock, paper they tend to pick...
+  after2: (h) => {
+    if (h.length < 3) return null;
+    const a = h[h.length - 2].you, b = h[h.length - 1].you;
+    const next = [];
+    for (let i = 2; i < h.length; i++) if (h[i - 2].you === a && h[i - 1].you === b) next.push(h[i].you);
+    return next.length ? mostCommon(next) : null;
+  },
+  // Steps through in an order (rock, paper, scissors, rock...)
+  cycle: (h) => {
+    if (h.length < 3) return null;
+    const k = h.slice(-5).map((r) => r.you);
+    return shift(k[k.length - 1], mostCommon(k.slice(1).map((m, i) => rel(k[i], m))));
+  },
+  // What they do after winning, losing or tying
+  mood: (h) => {
+    if (h.length < 3) return null;
+    const lastRes = kidResult(h[h.length - 1]);
+    const steps = [];
+    for (let i = 1; i < h.length; i++) if (kidResult(h[i - 1]) === lastRes) steps.push(rel(h[i - 1].you, h[i].you));
+    return steps.length ? shift(h[h.length - 1].you, mostCommon(steps)) : null;
+  },
+  // Common habit: keep a winner, switch after losing to what would have won
+  habit: (h) => {
+    if (!h.length) return null;
+    const last = h[h.length - 1];
+    const res = kidResult(last);
+    return res === 'win' ? last.you : res === 'lose' ? BEATS[last.cpu] : shift(last.you, 1);
+  },
+  // Copies the computer's last pick
+  copy: (h) => (h.length ? h[h.length - 1].cpu : null),
+};
+
+/** Score every guesser (and "one step ahead" twists of it) on the rounds so far. */
+function scoreStrategies(h) {
+  const scores = {};
+  for (let t = 1; t < h.length; t++) {
+    const past = h.slice(0, t);
+    for (const [name, fn] of Object.entries(PREDICTORS)) {
+      const g = fn(past);
+      if (!g) continue;
+      for (let k = 0; k < 3; k++) {
+        const key = name + k;
+        const hit = shift(g, k) === h[t].you;
+        scores[key] = (scores[key] || 0) * 0.75 + (hit ? 1 : -0.4);
+      }
+    }
+  }
+  return scores;
+}
+
+/**
+ * Smart rock-paper-scissors. Watches the kid's habits (favorite pick, what
+ * they pick next, cycles, what they do after winning or losing, copying the
+ * computer), trusts whichever guess has been working lately, and plays what
+ * beats it. A little randomness keeps it from being a robot.
+ * Returns { move, guess } where guess is what it thought the kid would pick.
+ */
+export function smartRpsPlay(rounds, rng = Math.random) {
+  const random = () => ({ move: MOVES[Math.floor(rng() * 3)], guess: null });
+  if (!rounds.length) return { move: 'paper', guess: 'rock' }; // most kids open with rock
+  if (rng() < 0.08) return random();
+  const scores = scoreStrategies(rounds);
+  let bestKey = null;
+  for (const k of Object.keys(scores)) if (bestKey === null || scores[k] > scores[bestKey]) bestKey = k;
+  let guess;
+  if (bestKey && scores[bestKey] > 0) {
+    guess = shift(PREDICTORS[bestKey.slice(0, -1)](rounds), Number(bestKey.slice(-1)));
+  } else {
+    guess = PREDICTORS.habit(rounds);
+  }
+  return guess ? { move: BEATS[guess], guess } : random();
+}
+
+/** Older interface: a list of the kid's picks only. */
 export function smartRps(history, rng = Math.random) {
-  const ids = ['rock', 'paper', 'scissors'];
-  if (history.length < 3 || rng() < 0.2) return ids[Math.floor(rng() * 3)];
-  const last = history[history.length - 1];
-  const counts = { rock: 0, paper: 0, scissors: 0 };
-  for (let i = 1; i < history.length; i++) if (history[i - 1] === last) counts[history[i]] += 2;
-  for (const h of history.slice(-6)) counts[h] += 1;
-  const guess = ids.reduce((a, b) => (counts[b] > counts[a] ? b : a));
-  return BEATS[guess];
+  return smartRpsPlay(history.map((you) => ({ you, cpu: 'rock' })), rng).move;
 }
