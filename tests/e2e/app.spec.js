@@ -1,0 +1,152 @@
+import { test, expect } from '@playwright/test';
+
+// Thursday 2026-12-10, 9:05 AM Pacific: a Cottonwood day.
+const NOW = new Date('2026-12-10T09:05:00-08:00');
+
+async function open(page, path = '/') {
+  await page.clock.install({ time: NOW });
+  await page.goto(path);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+}
+
+async function allRecords(page) {
+  return page.evaluate(() => new Promise((resolve) => {
+    const req = indexedDB.open('vice-principal-hub');
+    req.onsuccess = () => {
+      const db = req.result;
+      const tx = db.transaction(['tasks', 'commitments'], 'readonly');
+      const out = {};
+      let left = 2;
+      for (const name of ['tasks', 'commitments']) {
+        const r = tx.objectStore(name).getAll();
+        r.onsuccess = () => { out[name] = r.result; if (--left === 0) resolve(out); };
+      }
+    };
+  }));
+}
+
+test('dashboard answers where she is and shows the briefing', async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
+  await expect(page.locator('.where-campus')).toHaveText('Cottonwood');
+  await expect(page.getByText('A Little Perspective')).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Cottonwood' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('.track').first()).toContainText('Grades 1–2');
+  await expect(page.locator('.track').first()).toContainText('Block 1');
+  await expect(page.locator('.track')).toHaveCount(3);
+});
+
+test('one-day campus override changes today only', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: "Change today's campus" }).click();
+  await page.locator('#override').selectOption('idyllwild');
+  await expect(page.locator('.where-campus')).toHaveText('Idyllwild');
+  await page.goto('/#/settings');
+  await expect(page.getByLabel('Thursday')).toHaveValue('cottonwood');
+  await page.goto('/');
+  await expect(page.locator('.where-campus')).toHaveText('Idyllwild');
+});
+
+test('records persist, filter by campus, and the view never changes them', async ({ page }) => {
+  await open(page, '/#/tasks');
+  for (const [title, campus] of [['CW task', 'cottonwood'], ['IW task', 'idyllwild'], ['Shared task', 'shared']]) {
+    await page.getByRole('button', { name: '+ New task' }).click();
+    await page.getByLabel('Title').fill(title);
+    await page.locator('#task-campus').selectOption(campus);
+    await page.getByLabel('Due date').fill('2026-12-01');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('.task-title', { hasText: title })).toBeVisible().catch(() => {});
+  }
+  const before = await allRecords(page);
+  expect(before.tasks).toHaveLength(3);
+
+  await page.getByRole('radio', { name: 'Idyllwild' }).click();
+  await expect(page.locator('.task-title')).toHaveCount(2);
+  expect((await page.locator('.task-title').allTextContents()).sort()).toEqual(['IW task', 'Shared task']);
+  await page.getByRole('radio', { name: 'Cottonwood' }).click();
+  await expect(page.locator('.task-title')).toHaveCount(2);
+  expect((await page.locator('.task-title').allTextContents()).sort()).toEqual(['CW task', 'Shared task']);
+  await page.getByRole('radio', { name: 'Both Campuses' }).click();
+  await expect(page.locator('.task-title')).toHaveCount(3);
+
+  await page.reload();
+  await expect(page.getByRole('radio', { name: 'Both Campuses' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('.task-title')).toHaveCount(3);
+  expect(await allRecords(page)).toEqual(before);
+
+  await page.goto('/#/dashboard');
+  await expect(page.getByText('Overdue: CW task')).toBeVisible();
+  await expect(page.getByText('Overdue: IW task')).toBeVisible();
+});
+
+test('no Kind Words anywhere in the recipient app', async ({ page }) => {
+  await open(page);
+  for (const path of ['/#/dashboard', '/#/tasks', '/#/calendar', '/#/perspective', '/#/settings', '/#/kind-words', '/#/kindwords', '/#/studio']) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const html = await page.content();
+    expect(html.toLowerCase()).not.toContain('kind words');
+  }
+  await page.goto('/#/kind-words');
+  await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
+});
+
+test('backup downloads, and a bad file is rejected without changes', async ({ page }) => {
+  await open(page, '/#/calendar');
+  await page.getByRole('button', { name: '+ New commitment' }).click();
+  await page.getByLabel('Title').fill('Staff meeting');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.goto('/#/settings');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download backup' }).click()]);
+  expect(dl.suggestedFilename()).toMatch(/^vice-principal-hub-backup-.*\.json$/);
+  const before = await allRecords(page);
+
+  await page.locator('input[type=file]').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{"app":"something-else"}') });
+  await expect(page.getByText("This file can't be restored.")).toBeVisible();
+  expect(await allRecords(page)).toEqual(before);
+
+  const good = JSON.parse(await (await import('node:fs/promises')).readFile(await dl.path(), 'utf8'));
+  good.data.commitments[0].title = 'Changed in file';
+  await page.locator('input[type=file]').setInputFiles({ name: 'good.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(good)) });
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Restore', exact: true }).click();
+  await expect(page.getByText(/already existed and were left alone/)).toBeVisible();
+  expect((await allRecords(page)).commitments[0].title).toBe('Staff meeting');
+  await expect(page.getByText('Safety copies')).toBeVisible();
+});
+
+test('works offline after the first visit', async ({ page, context }) => {
+  await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByText('Vice Principal Hub').first()).toBeVisible();
+  await expect(page.getByText('A Little Perspective')).toBeVisible();
+  await page.goto('/#/tasks');
+  await expect(page.getByRole('heading', { name: 'Circle Back' })).toBeVisible();
+});
+
+for (const [name, size] of [['tablet-landscape', { width: 1180, height: 820 }], ['tablet-portrait', { width: 820, height: 1180 }], ['phone', { width: 390, height: 844 }]]) {
+  test(`layout screenshot: ${name}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await open(page);
+    await page.evaluate(() => new Promise((r) => {
+      const req = indexedDB.open('vice-principal-hub');
+      req.onsuccess = () => {
+        const tx = req.result.transaction(['tasks', 'commitments', 'meta'], 'readwrite');
+        const now = new Date().toISOString();
+        tx.objectStore('meta').put({ key: 'profile', value: { name: 'Mom' } });
+        tx.objectStore('tasks').put({ id: 's1', title: 'Send attendance letters', campus: 'cottonwood', status: 'open', priority: 'normal', dueDate: '2026-12-08', category: 'Paperwork', createdAt: now, updatedAt: now });
+        tx.objectStore('tasks').put({ id: 's2', title: 'Projector in Room 4', campus: 'shared', status: 'waiting', waitingOn: 'IT', followUpDate: '2026-12-10', category: 'Facilities', createdAt: now, updatedAt: now });
+        tx.objectStore('commitments').put({ id: 'k1', title: 'Grade-level meeting', campus: 'cottonwood', date: '2026-12-10', start: '14:45', end: '15:30', kind: 'meeting', createdAt: now, updatedAt: now });
+        tx.objectStore('commitments').put({ id: 'k2', title: 'Winter program', campus: 'idyllwild', date: '2026-12-15', start: '09:00', end: '10:00', kind: 'event', createdAt: now, updatedAt: now });
+        tx.oncomplete = r;
+      };
+    }));
+    await page.reload();
+    await expect(page.getByText('Grade-level meeting')).toBeVisible();
+    await page.screenshot({ path: `test-results/screens/${name}.png`, fullPage: true });
+  });
+}

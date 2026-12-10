@@ -1,0 +1,178 @@
+<script>
+  import { liveQuery } from 'dexie';
+  import { db } from '../../data/db.js';
+  import { setMeta, clearDayOverride, saveBellSchedule } from '../../data/repo.js';
+  import { DAY_LABELS } from '../../data/campus.js';
+  import { formatLongDate } from '../../data/dates.js';
+  import { app, toast } from '../../app/state.svelte.js';
+  import { newId } from '../../data/repo.js';
+  import Backup from './Backup.svelte';
+
+  let { pattern, overrides } = $props();
+
+  const DAYS = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']];
+  const profileQ = liveQuery(() => db.meta.get('profile'));
+  const schedulesQ = liveQuery(() => db.bellSchedules.toArray());
+
+  let name = $state('');
+  let nameLoaded = false;
+  $effect(() => { if (!nameLoaded && $profileQ !== undefined) { name = $profileQ?.value?.name || ''; nameLoaded = true; } });
+
+  async function saveName(e) {
+    e.preventDefault();
+    await setMeta('profile', { name: name.trim() });
+    toast('Name saved.');
+  }
+
+  async function setPatternDay(day, value) {
+    await setMeta('weeklyPattern', { ...pattern, [day]: value });
+    toast('Weekly pattern saved.');
+  }
+
+  const upcomingOverrides = $derived(overrides.filter((o) => o.date >= app.today).sort((a, b) => a.date.localeCompare(b.date)));
+
+  let newOverrideDate = $state('');
+  let newOverrideCampus = $state('cottonwood');
+  async function addOverride(e) {
+    e.preventDefault();
+    if (!newOverrideDate) return;
+    await db.dayOverrides.put({ date: newOverrideDate, campus: newOverrideCampus, note: '', updatedAt: new Date().toISOString() });
+    toast(`${formatLongDate(newOverrideDate)} set to ${DAY_LABELS[newOverrideCampus]}.`);
+    newOverrideDate = '';
+  }
+
+  // Bell schedule editor
+  let editingSchedule = $state(null);
+  let scheduleError = $state('');
+  function editSchedule(s) { editingSchedule = $state.snapshot(s); scheduleError = ''; }
+  const WEEKDAYS = [['mon', 'Mon'], ['tue', 'Tue'], ['wed', 'Wed'], ['thu', 'Thu'], ['fri', 'Fri']];
+  function newSchedule(campus) {
+    editingSchedule = { id: newId(), campus, name: '', weekdays: ['wed'], order: 10, periods: [{ name: '', start: '', end: '' }] };
+    scheduleError = '';
+  }
+  function toggleDay(d) {
+    const w = editingSchedule.weekdays || [];
+    editingSchedule.weekdays = w.includes(d) ? w.filter((x) => x !== d) : [...w, d];
+  }
+  async function deleteSchedule() {
+    if (!confirm(`Delete the "${editingSchedule.name}" schedule?`)) return;
+    await db.bellSchedules.delete(editingSchedule.id);
+    toast('Schedule deleted.');
+    editingSchedule = null;
+  }
+  function addPeriod() { editingSchedule.periods = [...editingSchedule.periods, { name: '', start: '', end: '' }]; }
+  function removePeriod(i) { editingSchedule.periods = editingSchedule.periods.filter((_, j) => j !== i); }
+  async function saveSchedule(e) {
+    e.preventDefault();
+    try {
+      const s = $state.snapshot(editingSchedule);
+      if (!s.name.trim()) throw new Error('Please name the schedule, for example "Grades 1–2" or "Wednesday".');
+      if (!s.weekdays?.length) throw new Error('Choose at least one day this schedule applies to.');
+      await saveBellSchedule(s);
+      toast('Bell schedule saved.');
+      editingSchedule = null;
+    } catch (err) { scheduleError = err.message; }
+  }
+</script>
+
+<h1>Settings</h1>
+
+<section class="card">
+  <h2>Your name</h2>
+  <form class="row" onsubmit={saveName}>
+    <label class="grow"><span class="sr-only">Name for greeting</span><input bind:value={name} placeholder="Used in the dashboard greeting" /></label>
+    <button class="btn">Save</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Weekly campus pattern</h2>
+  <p class="small muted">Where you normally are each day. One-day changes never alter this.</p>
+  <div class="pattern">
+    {#each DAYS as [key, label]}
+      <label>{label}
+        <select value={pattern[key]} onchange={(e) => setPatternDay(key, e.target.value)}>
+          <option value="idyllwild">Idyllwild</option>
+          <option value="cottonwood">Cottonwood</option>
+          <option value="offsite">Off-site / district</option>
+          <option value="off">No school day</option>
+        </select>
+      </label>
+    {/each}
+  </div>
+
+  <h3>One-day changes</h3>
+  <form class="row wrap" onsubmit={addOverride}>
+    <label>Date<input type="date" bind:value={newOverrideDate} required /></label>
+    <label>Campus
+      <select bind:value={newOverrideCampus}>
+        <option value="idyllwild">Idyllwild</option>
+        <option value="cottonwood">Cottonwood</option>
+        <option value="offsite">Off-site / district</option>
+        <option value="off">No school day</option>
+      </select>
+    </label>
+    <button class="btn">Add change</button>
+  </form>
+  {#if upcomingOverrides.length}
+    <ul class="plain">
+      {#each upcomingOverrides as o (o.date)}
+        <li class="row"><span>{formatLongDate(o.date)}: <strong>{DAY_LABELS[o.campus]}</strong></span>
+          <button class="link" onclick={async () => { await clearDayOverride(o.date); toast('Change removed.'); }}>Remove</button></li>
+      {/each}
+    </ul>
+  {:else}
+    <p class="small muted">No upcoming one-day changes.</p>
+  {/if}
+</section>
+
+<section class="card">
+  <h2>Bell schedules</h2>
+  <p class="small muted">A schedule applies to the days you tick. Several schedules can run on the same day (for example, different grade levels).</p>
+  {#each [['idyllwild', 'Idyllwild'], ['cottonwood', 'Cottonwood']] as [campus, label]}
+    <h3>{label}</h3>
+    {#each ($schedulesQ || []).filter((s) => s.campus === campus).sort((a, b) => (a.order ?? 99) - (b.order ?? 99)) as s (s.id)}
+      <div class="row schedule-row">
+        <span><strong>{s.name}</strong> <span class="small muted">· {(s.weekdays || []).map((d) => d[0].toUpperCase() + d.slice(1)).join(', ') || 'every day'} · {s.periods.length} periods</span></span>
+        <button class="link" onclick={() => editSchedule(s)}>Edit</button>
+      </div>
+    {/each}
+    <button class="link" onclick={() => newSchedule(campus)}>+ Add a {label} schedule</button>
+  {/each}
+
+  {#if editingSchedule}
+    <form class="form sched-form" onsubmit={saveSchedule}>
+      <h3>{editingSchedule.campus === 'cottonwood' ? 'Cottonwood' : 'Idyllwild'} schedule</h3>
+      <label>Schedule name<input bind:value={editingSchedule.name} required placeholder="Grades 1–2, Wednesday, Minimum day…" /></label>
+      <fieldset class="days">
+        <legend class="small">Applies on</legend>
+        {#each WEEKDAYS as [d, l]}
+          <label class="radio"><input type="checkbox" checked={(editingSchedule.weekdays || []).includes(d)} onchange={() => toggleDay(d)} /> {l}</label>
+        {/each}
+      </fieldset>
+      {#each editingSchedule.periods as p, i}
+        <div class="form-row period-row">
+          <label>Period<input bind:value={p.name} required /></label>
+          <label>Start<input type="time" bind:value={p.start} required /></label>
+          <label>End<input type="time" bind:value={p.end} required /></label>
+          <button type="button" class="link" aria-label="Remove {p.name}" onclick={() => removePeriod(i)}>Remove</button>
+        </div>
+      {/each}
+      <button type="button" class="link" onclick={addPeriod}>+ Add period</button>
+      {#if scheduleError}<p class="form-error" role="alert">{scheduleError}</p>{/if}
+      <div class="row">
+        <button class="btn primary">Save schedule</button>
+        <button type="button" class="btn" onclick={() => (editingSchedule = null)}>Cancel</button>
+        <button type="button" class="btn danger push" onclick={deleteSchedule}>Delete</button>
+      </div>
+    </form>
+  {/if}
+</section>
+
+<Backup />
+
+<section class="card">
+  <h2>About and privacy</h2>
+  <p class="small">Vice Principal Hub is a personal, independent project. It is not an official Hemet Unified School District product and is not district-approved.</p>
+  <p class="small">Everything is stored only in this browser on this device. Nothing is sent anywhere. Please do not enter confidential student information, IEP or 504 details, discipline records or private parent communications.</p>
+</section>

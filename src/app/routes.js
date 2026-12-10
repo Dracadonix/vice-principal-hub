@@ -1,0 +1,20 @@
+// Recipient navigation. Only features listed here can be reached.
+import Dashboard from '../dashboard/Dashboard.svelte';
+import Tasks from '../modules/tasks/Tasks.svelte';
+import Calendar from '../modules/calendar/Calendar.svelte';
+import Perspective from '../modules/perspective/Perspective.svelte';
+import Settings from '../modules/settings/Settings.svelte';
+
+export const ROUTES = [
+  { path: 'dashboard', label: 'Today', icon: '☀', component: Dashboard },
+  { path: 'tasks', label: 'Circle Back', icon: '↻', component: Tasks },
+  { path: 'calendar', label: 'Calendar', icon: '▦', component: Calendar },
+  { path: 'perspective', label: 'Perspective', icon: '❦', component: Perspective },
+  { path: 'settings', label: 'Settings', icon: '⚙', component: Settings },
+];
+
+export function resolveRoute(hash) {
+  const [, path = 'dashboard', arg = ''] = (hash || '').replace(/^#/, '').split('/');
+  const route = ROUTES.find((r) => r.path === path) || ROUTES[0];
+  return { route, arg: route.path === path ? arg : '' };
+}

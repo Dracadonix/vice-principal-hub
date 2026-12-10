@@ -1,0 +1,97 @@
+<script>
+  import { onMount } from 'svelte';
+  import { liveQuery } from 'dexie';
+  import { db } from './data/db.js';
+  import { seedIfEmpty } from './data/seed.js';
+  import { campusForDate, VIEWS, VIEW_LABELS, DEFAULT_PATTERN } from './data/campus.js';
+  import { formatLongDate } from './data/dates.js';
+  import { app, tick, setView } from './app/state.svelte.js';
+  import { ROUTES, resolveRoute } from './app/routes.js';
+  import Toasts from './ui/Toasts.svelte';
+
+  let ready = $state(false);
+  let failed = $state('');
+
+  const patternQ = liveQuery(() => db.meta.get('weeklyPattern'));
+  const overridesQ = liveQuery(() => db.dayOverrides.toArray());
+
+  let current = $state(resolveRoute(location.hash));
+
+  onMount(() => {
+    const onHash = () => {
+      current = resolveRoute(location.hash);
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener('hashchange', onHash);
+    const timer = setInterval(tick, 30000);
+    const onVisible = () => document.visibilityState === 'visible' && tick();
+    document.addEventListener('visibilitychange', onVisible);
+
+    seedIfEmpty()
+      .then(async () => {
+        if (!app.view) {
+          const pattern = (await db.meta.get('weeklyPattern'))?.value;
+          const today = campusForDate(app.today, pattern, await db.dayOverrides.toArray());
+          setView(today === 'cottonwood' || today === 'idyllwild' ? today : 'both');
+        }
+        ready = true;
+      })
+      .catch((e) => {
+        console.error(e);
+        failed = 'The Hub could not open its storage on this device. Private browsing mode can cause this.';
+      });
+
+    return () => {
+      window.removeEventListener('hashchange', onHash);
+      document.removeEventListener('visibilitychange', onVisible);
+      clearInterval(timer);
+    };
+  });
+
+  const pattern = $derived($patternQ?.value || DEFAULT_PATTERN);
+  const overrides = $derived($overridesQ || []);
+  const Page = $derived(current.route.component);
+</script>
+
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">VP</span>
+      <div>
+        <div class="brand-name">Vice Principal Hub</div>
+        <div class="brand-date">{formatLongDate(app.today)}</div>
+      </div>
+    </div>
+    <div class="view-switch" role="radiogroup" aria-label="Campus view">
+      {#each VIEWS as v}
+        <button
+          role="radio"
+          aria-checked={app.view === v}
+          class:active={app.view === v}
+          class="view-{v}"
+          onclick={() => setView(v)}>{VIEW_LABELS[v]}</button>
+      {/each}
+    </div>
+  </header>
+
+  <nav class="nav" aria-label="Main">
+    {#each ROUTES as r}
+      <a href="#/{r.path}" class:active={current.route.path === r.path} aria-current={current.route.path === r.path ? 'page' : undefined}>
+        <span class="nav-icon" aria-hidden="true">{r.icon}</span>
+        <span class="nav-label">{r.label}</span>
+      </a>
+    {/each}
+  </nav>
+
+  <main class="main">
+    {#if failed}
+      <div class="card error-card">{failed}</div>
+    {:else if ready}
+      <Page arg={current.arg} {pattern} {overrides} />
+    {:else}
+      <p class="muted">Opening…</p>
+    {/if}
+  </main>
+</div>
+
+<Toasts />

@@ -1,0 +1,129 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { db } from '../../src/data/db.js';
+import { saveTask, saveCommitment, setDayOverride, getMeta, saveBellSchedule } from '../../src/data/repo.js';
+import { seedIfEmpty } from '../../src/data/seed.js';
+import { buildBackup, validateBackup, restoreBackup } from '../../src/backup/backup.js';
+import { messageForDate, toggleFavorite, loadPerspective } from '../../src/modules/perspective/perspective.js';
+
+beforeEach(async () => {
+  await db.delete();
+  await db.open();
+});
+
+describe('records', () => {
+  it('saves with id and timestamps, and validates input', async () => {
+    const t = await saveTask({ title: '  Call bus yard ', campus: 'cottonwood' });
+    expect(t.id).toBeTruthy();
+    expect(t.title).toBe('Call bus yard');
+    expect(t.status).toBe('open');
+    await expect(saveTask({ title: '', campus: 'cottonwood' })).rejects.toThrow();
+    await expect(saveTask({ title: 'x', campus: 'district' })).rejects.toThrow();
+    await expect(saveCommitment({ title: 'x', campus: 'shared', date: '2026-12-10', start: '10:00', end: '09:00' })).rejects.toThrow();
+  });
+  it('editing keeps the original id and creation time', async () => {
+    const t = await saveTask({ title: 'A', campus: 'shared' });
+    const t2 = await saveTask({ ...t, title: 'B' });
+    expect(t2.id).toBe(t.id);
+    expect(t2.createdAt).toBe(t.createdAt);
+    expect(await db.tasks.count()).toBe(1);
+  });
+  it('seeding runs once and never overwrites', async () => {
+    await seedIfEmpty();
+    const s = (await db.bellSchedules.toArray())[0];
+    await saveBellSchedule({ ...s, name: 'Mine' });
+    await db.meta.delete('weeklyPattern');
+    await seedIfEmpty();
+    expect(await db.bellSchedules.count()).toBe(6);
+    expect((await db.bellSchedules.get(s.id)).name).toBe('Mine');
+  });
+  it('a day override does not change the weekly pattern', async () => {
+    await seedIfEmpty();
+    const before = await getMeta('weeklyPattern');
+    await setDayOverride('2026-12-14', 'cottonwood');
+    expect(await getMeta('weeklyPattern')).toEqual(before);
+  });
+});
+
+describe('backup and restore', () => {
+  async function sample() {
+    await seedIfEmpty();
+    const c = await saveCommitment({ title: 'Staff meeting', campus: 'idyllwild', date: '2026-12-14', start: '15:00', end: '16:00' });
+    await saveTask({ title: 'Prep agenda', campus: 'idyllwild', commitmentId: c.id });
+    await saveTask({ title: 'Shared thing', campus: 'shared', status: 'waiting' });
+    return c;
+  }
+
+  it('round-trips exactly with links intact (replace mode)', async () => {
+    const c = await sample();
+    const backup = JSON.parse(JSON.stringify(await buildBackup()));
+    expect(validateBackup(backup).ok).toBe(true);
+    await db.tasks.clear();
+    await db.commitments.clear();
+    await saveTask({ title: 'Should disappear', campus: 'cottonwood' });
+    await restoreBackup(backup, 'replace');
+    const tasks = await db.tasks.toArray();
+    expect(tasks.map((t) => t.title).sort()).toEqual(['Prep agenda', 'Shared thing']);
+    expect(tasks.find((t) => t.title === 'Prep agenda').commitmentId).toBe(c.id);
+    expect((await db.commitments.get(c.id)).title).toBe('Staff meeting');
+    expect(tasks.find((t) => t.title === 'Shared thing').campus).toBe('shared');
+  });
+
+  it('add mode never overwrites existing records', async () => {
+    await sample();
+    const backup = JSON.parse(JSON.stringify(await buildBackup()));
+    const t = (await db.tasks.toArray())[0];
+    await saveTask({ ...t, title: 'Edited after backup' });
+    const extra = { ...backup.data.tasks[0], id: 'new-one', title: 'Only in backup' };
+    backup.data.tasks.push(extra);
+    const r = await restoreBackup(backup, 'add');
+    expect((await db.tasks.get(t.id)).title).toBe('Edited after backup');
+    expect(await db.tasks.get('new-one')).toBeTruthy();
+    expect(r.skipped.length).toBeGreaterThan(0);
+  });
+
+  it('takes a safety copy before restoring, keeping the newest 3', async () => {
+    await sample();
+    const backup = JSON.parse(JSON.stringify(await buildBackup()));
+    for (let i = 0; i < 4; i++) await restoreBackup(backup, 'replace');
+    expect(await db.restorePoints.count()).toBe(3);
+  });
+
+  it('rejects invalid files and changes nothing', async () => {
+    await sample();
+    const good = JSON.parse(JSON.stringify(await buildBackup()));
+    const bad = [
+      null, [], { app: 'other' },
+      { ...good, format: 99 },
+      { ...good, schemaVersion: 999 },
+      { ...good, data: { ...good.data, tasks: 'nope' } },
+      { ...good, data: { ...good.data, tasks: [{ ...good.data.tasks[0], campus: 'district' }] } },
+      { ...good, data: { ...good.data, tasks: [good.data.tasks[0], good.data.tasks[0]] } },
+      { ...good, data: { ...good.data, commitments: [] } }, // broken link
+      { ...good, data: { ...good.data, kindWords: [] } }, // unexpected section
+    ];
+    const before = JSON.stringify(await buildBackup().then((b) => b.data));
+    for (const f of bad) {
+      expect(validateBackup(f).ok).toBe(false);
+      if (f && typeof f === 'object' && !Array.isArray(f)) await expect(restoreBackup(f, 'replace')).rejects.toThrow();
+    }
+    expect(JSON.stringify(await buildBackup().then((b) => b.data))).toBe(before);
+    expect(await db.restorePoints.count()).toBe(0);
+  });
+});
+
+describe('A Little Perspective', () => {
+  it('shows the same message all day and a different one tomorrow', async () => {
+    const a = await messageForDate('2026-12-10');
+    const b = await messageForDate('2026-12-10');
+    const c = await messageForDate('2026-12-11');
+    expect(a.id).toBe(b.id);
+    expect(c.id).not.toBe(a.id);
+    expect((await loadPerspective()).history).toHaveLength(2);
+  });
+  it('toggles favorites', async () => {
+    await toggleFavorite('hum-01');
+    expect((await loadPerspective()).favorites).toEqual(['hum-01']);
+    await toggleFavorite('hum-01');
+    expect((await loadPerspective()).favorites).toEqual([]);
+  });
+});

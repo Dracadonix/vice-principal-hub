@@ -1,0 +1,28 @@
+<script>
+  import { onMount } from 'svelte';
+  import { liveQuery } from 'dexie';
+  import { db } from '../../data/db.js';
+  import { app, go } from '../../app/state.svelte.js';
+  import { messageForDate, toggleFavorite } from './perspective.js';
+  import { CATEGORIES } from './messages.js';
+
+  let message = $state(null);
+  const stateQ = liveQuery(() => db.meta.get('perspective'));
+  const isFav = $derived(message && ($stateQ?.value?.favorites || []).includes(message.id));
+
+  onMount(async () => { message = await messageForDate(app.today); });
+</script>
+
+{#if message}
+  <section class="card perspective-card" aria-labelledby="persp-h">
+    <div class="card-head">
+      <h2 id="persp-h">A Little Perspective</h2>
+      <span class="small muted">{CATEGORIES[message.category]}</span>
+    </div>
+    <blockquote>{message.text}</blockquote>
+    <div class="row">
+      <button class="link" aria-pressed={isFav} onclick={() => toggleFavorite(message.id)}>{isFav ? '♥ Saved to favorites' : '♡ Save to favorites'}</button>
+      <button class="link" onclick={() => go('perspective')}>Browse more</button>
+    </div>
+  </section>
+{/if}
