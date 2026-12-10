@@ -119,6 +119,8 @@
   </div>
 </section>
 
+<PerspectiveCard />
+
 <div class="dash-grid">
   <section class="card briefing" aria-labelledby="brief-h">
     <div class="card-head">
@@ -230,7 +232,4 @@
     {/if}
   </section>
 
-  <div class="span-2">
-    <PerspectiveCard />
-  </div>
 </div>

@@ -398,3 +398,8 @@ blockquote { font-family: var(--serif); font-size: 1.2rem; line-height: 1.5; mar
 .pinned-text { font-family: var(--serif); font-size: 1.3rem; margin: 0; color: var(--ink); }
 .pinned-sign { margin: 4px 0 0; font-family: var(--serif); font-style: italic; color: #8a5a44; font-size: 1.05rem; }
 @media (max-width: 640px) { .pinned-note { padding: 16px 18px 14px 52px; } .pinned-heart { left: 16px; } .pinned-text { font-size: 1.12rem; } }
+
+.special-btn { width: 100%; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; border: 0; font: inherit; text-align: left; cursor: pointer; }
+.special-btn .badge { margin-left: auto; }
+
+.dash-grid { margin-top: 16px; }

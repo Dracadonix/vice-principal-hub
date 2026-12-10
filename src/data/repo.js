@@ -100,3 +100,27 @@ export async function respondToAlert(alert, status, minutes = 60) {
 export async function clearAlertResponses() {
   await db.alertStates.clear();
 }
+
+// ---- Special days (sit on top of normal schedules; never change them) ----
+export async function saveSpecialDay(d) {
+  checkCampus(d);
+  if (!d.date) throw new Error('Please choose a date.');
+  if (!d.type) throw new Error('Please choose what kind of day it is.');
+  if (d.scheduleMode === 'custom') {
+    if (!d.periods?.length) throw new Error('Add at least one period for the custom schedule.');
+    for (const p of d.periods) {
+      if (!p.name?.trim()) throw new Error('Every period needs a name.');
+      if (!p.start || !p.end || p.end <= p.start) throw new Error(`Check the times for "${p.name}".`);
+    }
+  }
+  const existing = d.id ? await db.specialDays.get(d.id) : null;
+  const rec = stamp({ ...d, title: (d.title || '').trim() }, existing);
+  if (rec.scheduleMode !== 'custom') delete rec.periods;
+  else rec.periods = [...rec.periods].sort((a, b) => a.start.localeCompare(b.start));
+  await db.specialDays.put(rec);
+  return rec;
+}
+
+export async function deleteSpecialDay(id) {
+  await db.specialDays.delete(id);
+}

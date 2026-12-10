@@ -8,11 +8,16 @@
   import { app, toast, go } from '../../app/state.svelte.js';
   import CampusBadge from '../../ui/CampusBadge.svelte';
   import CampusPicker from '../../ui/CampusPicker.svelte';
+  import SpecialDayForm from './SpecialDayForm.svelte';
+  import { SPECIAL_TYPES } from '../../data/schedule.js';
+  import { visibleIn } from '../../data/campus.js';
 
   let { arg } = $props();
 
   const KINDS = { meeting: 'Meeting', duty: 'Duty', event: 'Event', appointment: 'Appointment', other: 'Other' };
   const q = liveQuery(() => db.commitments.toArray());
+  const sq = liveQuery(() => db.specialDays.toArray());
+  const specials = $derived(($sq || []).filter((d) => visibleIn(app.view || 'both', d)));
   const visible = $derived(filterByView(app.view || 'both', $q || []));
   let showPast = $state(false);
 
@@ -22,8 +27,10 @@
       .sort((a, b) => (a.date + (a.start || '')).localeCompare(b.date + (b.start || '')));
     if (showPast) items.reverse();
     const map = new Map();
+    const days = specials.filter((d) => (showPast ? d.date < app.today : d.date >= app.today));
+    for (const d of days) if (!map.has(d.date)) map.set(d.date, []);
     for (const c of items) { if (!map.has(c.date)) map.set(c.date, []); map.get(c.date).push(c); }
-    return [...map.entries()];
+    return [...map.entries()].sort((a, b) => (showPast ? b[0].localeCompare(a[0]) : a[0].localeCompare(b[0])));
   });
 
   const overlapIds = $derived(new Set(findOverlaps(visible).flat().map((c) => c.id)));
@@ -35,7 +42,16 @@
   let editing = $state(null);
   let error = $state('');
 
+  let editingSpecial = $state(null);
+  function blankSpecial() {
+    return { date: app.today, campus: app.view === 'both' || !app.view ? 'shared' : app.view, type: 'minimum', title: '', start: '', scheduleMode: 'normal', periods: [], notes: '' };
+  }
   $effect(() => {
+    if (arg?.startsWith('special-') && $sq) {
+      const d = $sq.find((x) => x.id === arg.slice(8));
+      if (d) editingSpecial = { periods: [], ...d };
+      return;
+    }
     if (arg === 'new') { editing = blank(); error = ''; }
     else if (arg && $q) {
       const c = $q.find((x) => x.id === arg);
@@ -67,8 +83,15 @@
     <h1>Calendar</h1>
     <p class="muted">Meetings, duties, appointments and events.</p>
   </div>
-  <button class="btn primary" onclick={() => { editing = blank(); error = ''; }}>+ New commitment</button>
+  <div class="quick">
+    <button class="btn" onclick={() => { editingSpecial = blankSpecial(); editing = null; }}>+ Special day</button>
+    <button class="btn primary" onclick={() => { editing = blank(); error = ''; editingSpecial = null; }}>+ New commitment</button>
+  </div>
 </div>
+
+{#if editingSpecial}
+  <SpecialDayForm bind:day={editingSpecial} onclose={() => { editingSpecial = null; if (arg) go('calendar'); }} />
+{/if}
 
 {#if editing}
   <form class="card form" onsubmit={submit} aria-label={editing.id ? 'Edit commitment' : 'New commitment'}>
@@ -100,13 +123,20 @@
 </div>
 
 {#if days.length === 0}
-  <p class="card muted">{showPast ? 'Nothing in the past yet.' : 'Nothing scheduled. Add a meeting, duty or event to see it here and in your daily briefing.'}</p>
+  <p class="card muted">{showPast ? 'Nothing in the past yet.' : 'Nothing scheduled. Add a meeting, duty, event or special day to see it here and in your daily briefing.'}</p>
 {/if}
 
 {#each days as [date, items] (date)}
   <section class="day">
     <h2 class="day-title">{date === app.today ? 'Today · ' : ''}{formatLongDate(date)}</h2>
-    <ul class="task-list">
+    {#each specials.filter((d) => d.date === date) as d (d.id)}
+      <button class="special-note special-btn" onclick={() => go('calendar', `special-${d.id}`)}>
+        <strong>{SPECIAL_TYPES[d.type]}</strong>{d.title ? `: ${d.title}` : ''}{d.start ? ` · ${formatTime(d.start)}` : ''}
+        {#if d.scheduleMode === 'wednesday'} · Wednesday schedule{:else if d.scheduleMode === 'custom'} · custom bell times{:else if d.scheduleMode === 'none'} · no bells{/if}
+        <CampusBadge campus={d.campus} />
+      </button>
+    {/each}
+    {#if items.length}<ul class="task-list">
       {#each items as c (c.id)}
         <li class="card task">
           <span class="time">{c.start ? formatTime(c.start) : 'All day'}</span>
@@ -120,6 +150,6 @@
           <CampusBadge campus={c.campus} />
         </li>
       {/each}
-    </ul>
+    </ul>{/if}
   </section>
 {/each}
