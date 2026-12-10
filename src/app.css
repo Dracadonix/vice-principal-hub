@@ -431,3 +431,27 @@ blockquote { font-family: var(--serif); font-size: 1.2rem; line-height: 1.5; mar
 @media (min-width: 641px) {
   .nav { position: sticky; top: var(--topbar-h, 72px); align-self: start; height: calc(100vh - var(--topbar-h, 72px)); overflow-y: auto; }
 }
+/* End-of-Day Reset */
+.reset-step h2 { display: flex; align-items: center; gap: 10px; }
+.step-n { width: 28px; height: 28px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-size: 0.9rem; font-family: var(--sans, inherit); }
+.reset-step textarea { width: 100%; }
+.reset-list li { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+.reset-list li.picked { background: var(--accent-soft); border-radius: 10px; }
+.reset-title { flex: 1; }
+.star { border: 0; background: none; font-size: 1.4rem; color: var(--accent); cursor: pointer; width: 40px; height: 40px; }
+.reset-priorities { font-size: 1.05rem; padding-left: 22px; }
+.reset-priorities li { margin: 4px 0; }
+.reset-done { background: linear-gradient(135deg, #f6f3ff, #fffdf8); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Dashboard after the day is closed: work tucks away gently */
+.day-closed { text-align: center; padding: 34px 24px; background: linear-gradient(160deg, #eef0fb, #fffaf3); }
+.day-closed h2 { font-family: var(--serif); font-size: 1.7rem; color: var(--ink); justify-content: center; }
+.day-closed .icon { color: var(--accent); }
+.day-closed ol { display: inline-block; text-align: left; margin: 6px auto 14px; }
+.tuck { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.7s ease, opacity 0.7s ease; }
+.tuck > .tuck-inner { overflow: hidden; min-height: 0; }
+.tuck.tucked { grid-template-rows: 0fr; opacity: 0; }
+.tuck-toggle { display: block; margin: 0 auto 16px; }
+.row.center { justify-content: center; }
+.close-day-prompt { text-align: center; margin: 8px 0 20px; }

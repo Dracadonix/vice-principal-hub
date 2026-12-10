@@ -184,3 +184,24 @@ export async function deleteWalkthrough(id) {
     await db.walkthroughs.delete(id);
   });
 }
+
+// ---- End-of-Day Reset ----
+/** Save the reset for a date. Priorities are task ids for tomorrow (at most 3). */
+export async function saveDayReset(date, { thoughts = '', priorityTaskIds = [] } = {}) {
+  if (priorityTaskIds.length > 3) throw new Error('Pick up to three priorities for tomorrow.');
+  const existing = await db.dayResets.get(date);
+  const rec = { ...(existing || {}), date, thoughts, priorityTaskIds, updatedAt: new Date().toISOString() };
+  await db.dayResets.put(rec);
+  return rec;
+}
+export async function closeDay(date, fields) {
+  const rec = await saveDayReset(date, fields);
+  rec.closedAt = new Date().toISOString();
+  await db.dayResets.put(rec);
+  return rec;
+}
+/** Reopen a closed day. Notes and priorities are kept. */
+export async function reopenDay(date) {
+  const rec = await db.dayResets.get(date);
+  if (rec) { delete rec.closedAt; await db.dayResets.put(rec); }
+}

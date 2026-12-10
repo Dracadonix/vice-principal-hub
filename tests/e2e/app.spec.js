@@ -274,3 +274,31 @@ test('a walkthrough creates a linked Circle Back task', async ({ page }) => {
   await page.reload();
   await expect(page.getByLabel('Room (optional)')).toHaveValue('14');
 });
+
+test('closing the day gently tucks away the briefing and bells', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-10T15:30:00-08:00') });
+  await page.goto('/#/tasks/new');
+  await page.getByLabel('Title').fill('Order library books');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.goto('/#/dashboard');
+  await page.getByRole('button', { name: /Close your day/ }).click();
+  await expect(page.getByRole('heading', { name: 'End-of-Day Reset' })).toBeVisible();
+  await page.getByLabel('Thoughts from today').fill('Long day, good kids.');
+  await page.getByRole('button', { name: 'Priority for tomorrow: Order library books' }).click();
+  await page.getByRole('button', { name: 'Close the day' }).click();
+  await expect(page.getByRole('heading', { name: 'You closed out today' })).toBeVisible();
+  await expect(page.locator('.day-closed')).toContainText('Order library books');
+  await expect(page.locator('.tuck')).toHaveClass(/tucked/);
+  await expect(page.getByRole('heading', { name: 'Daily briefing' })).not.toBeInViewport();
+  await expect(page.locator('.pinned-note')).toBeVisible();
+  await expect(page.locator('.perspective-card')).toBeVisible();
+  await page.getByRole('button', { name: "Peek at today's work" }).click();
+  await expect(page.locator('.tuck')).not.toHaveClass(/tucked/);
+  await page.reload();
+  await expect(page.locator('.tuck')).toHaveClass(/tucked/);
+  await page.goto('/#/reset');
+  await page.getByRole('button', { name: 'Reopen the day' }).click();
+  await page.goto('/#/dashboard');
+  await expect(page.locator('.tuck')).not.toHaveClass(/tucked/);
+  await expect(page.getByRole('heading', { name: 'Daily briefing' })).toBeVisible();
+});

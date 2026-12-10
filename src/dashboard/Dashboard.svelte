@@ -61,6 +61,13 @@
   const greeting = $derived(app.nowMin < 720 ? 'Good morning' : app.nowMin < 1020 ? 'Good afternoon' : 'Good evening');
   const name = $derived($profileQ?.value?.name);
 
+  // End-of-Day Reset: once the day is closed, work tucks away until tomorrow.
+  const todayReset = $derived(live.dayResets.find((r) => r.date === app.today));
+  const dayClosed = $derived(!!todayReset?.closedAt);
+  const tomorrowPriorities = $derived((todayReset?.priorityTaskIds || []).map((id) => live.tasks.find((t) => t.id === id)).filter(Boolean));
+  let peek = $state(false);
+  $effect(() => { if (!dayClosed) peek = false; });
+
   let showOverride = $state(false);
   async function changeToday(e) {
     const v = e.target.value;
@@ -121,6 +128,23 @@
 
 <PerspectiveCard />
 
+{#if dayClosed}
+  <section class="card day-closed" aria-labelledby="closed-h">
+    <h2 id="closed-h" class="with-icon"><Icon name="moon" /> You closed out today</h2>
+    <p class="muted">The rest can wait. Go be a person for a while.</p>
+    {#if tomorrowPriorities.length}
+      <p class="small"><strong>Tomorrow's priorities</strong></p>
+      <ol>{#each tomorrowPriorities as t}<li>{t.title}</li>{/each}</ol>
+    {/if}
+    <div class="row wrap center">
+      <button class="btn" onclick={() => (peek = !peek)} aria-expanded={peek}>{peek ? 'Tuck work away' : "Peek at today's work"}</button>
+      <button class="link" onclick={() => go('reset')}>Open the reset</button>
+    </div>
+  </section>
+{/if}
+
+<div class="tuck" class:tucked={dayClosed && !peek} inert={dayClosed && !peek}>
+<div class="tuck-inner">
 <div class="dash-grid">
   <section class="card briefing" aria-labelledby="brief-h">
     <div class="card-head">
@@ -233,3 +257,9 @@
   </section>
 
 </div>
+</div>
+</div>
+
+{#if !dayClosed && app.nowMin >= 840}
+  <p class="close-day-prompt"><button class="btn" onclick={() => go('reset')}><Icon name="moon" size={18} /> Done for today? Close your day</button></p>
+{/if}

@@ -79,7 +79,8 @@ describe('awareness rules', () => {
     const schedules = [{ id: 'b', campus: 'cottonwood', name: 'G', weekdays: ['thu'], periods: [{ name: 'A', start: '08:30', end: '15:11' }] }];
     expect(keys(run(base({ schedules }), 15 * 60 + 20))).toContain(`reset:${today}`);
     expect(keys(run(base({ schedules }), 14 * 60))).not.toContain(`reset:${today}`);
-    expect(keys(run(base({ schedules, dayResets: [{ date: today }] }), 15 * 60 + 20))).not.toContain(`reset:${today}`);
+    expect(keys(run(base({ schedules, dayResets: [{ date: today }] }), 15 * 60 + 20))).toContain(`reset:${today}`); // a draft does not count
+    expect(keys(run(base({ schedules, dayResets: [{ date: today, closedAt: 'x' }] }), 15 * 60 + 20))).not.toContain(`reset:${today}`);
   });
   it('reminds about backups', () => {
     expect(keys(run(base({ lastBackupAt: null })))).toContain('backup');

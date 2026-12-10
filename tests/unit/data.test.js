@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { db } from '../../src/data/db.js';
-import { saveTask, saveCommitment, setDayOverride, getMeta, saveBellSchedule, saveWalkthrough, createTaskFromWalkthrough, deleteTask, deleteWalkthrough } from '../../src/data/repo.js';
+import { saveTask, saveCommitment, setDayOverride, getMeta, saveBellSchedule, saveWalkthrough, createTaskFromWalkthrough, deleteTask, deleteWalkthrough, saveDayReset, closeDay, reopenDay } from '../../src/data/repo.js';
 import { MESSAGES, CATEGORIES } from '../../src/modules/perspective/messages.js';
 import { seedIfEmpty } from '../../src/data/seed.js';
 import { buildBackup, validateBackup, restoreBackup } from '../../src/backup/backup.js';
@@ -174,5 +174,22 @@ describe('walkthroughs', () => {
     const t2 = await createTaskFromWalkthrough(w.id);
     await deleteWalkthrough(w.id);
     expect((await db.tasks.get(t2.id)).walkthroughId).toBeUndefined();
+  });
+});
+
+describe('End-of-Day Reset', () => {
+  it('saves, closes and reopens without touching tasks', async () => {
+    const t = await saveTask({ title: 'Call back', campus: 'cottonwood' });
+    const before = JSON.stringify(await db.tasks.toArray());
+    await expect(saveDayReset('2026-12-10', { priorityTaskIds: ['a', 'b', 'c', 'd'] })).rejects.toThrow();
+    await saveDayReset('2026-12-10', { thoughts: 'busy', priorityTaskIds: [t.id] });
+    expect((await db.dayResets.get('2026-12-10')).closedAt).toBeUndefined();
+    await closeDay('2026-12-10', { thoughts: 'done', priorityTaskIds: [t.id] });
+    expect((await db.dayResets.get('2026-12-10')).closedAt).toBeTruthy();
+    await reopenDay('2026-12-10');
+    const r = await db.dayResets.get('2026-12-10');
+    expect(r.closedAt).toBeUndefined();
+    expect(r.thoughts).toBe('done');
+    expect(JSON.stringify(await db.tasks.toArray())).toBe(before);
   });
 });

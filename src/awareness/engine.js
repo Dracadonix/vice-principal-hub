@@ -138,7 +138,7 @@ export function evaluate(data, now, prefs = {}) {
       }
     }
   }
-  if (p.endOfDayReminder && !(data.dayResets || []).some((r) => r.date === today)) {
+  if (p.endOfDayReminder && !(data.dayResets || []).some((r) => r.date === today && r.closedAt)) {
     const campus = campusForDate(today, data.pattern, data.overrides);
     const day = daySchedule(data.schedules, data.specialDays, campus, today);
     const lastBell = Math.max(0, ...day.schedules.map((s) => toMinutes(s.periods.at(-1)?.end || '00:00')));
