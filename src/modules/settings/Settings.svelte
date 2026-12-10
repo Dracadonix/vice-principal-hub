@@ -8,6 +8,41 @@
   import { app, toast } from '../../app/state.svelte.js';
   import { newId } from '../../data/repo.js';
   import Backup from './Backup.svelte';
+  import { dayTimes, halfHours } from '../care/daytimes.js';
+  import { PALETTES } from '../care/looks.js';
+  import { findCity, roundCoord, defaultUnit } from '../weather/weather.js';
+  const wx = $derived({ enabled: false, unit: defaultUnit(), place: null, ...(live.meta.weatherPrefs || {}) });
+  let city = $state('');
+  let wxError = $state('');
+  async function setWx(patch) { await setMeta('weatherPrefs', { ...wx, ...patch }); }
+  async function useCity(e) {
+    e.preventDefault(); wxError = '';
+    try { const place = await findCity(city.trim()); await setWx({ place }); toast(`Weather for ${place.name}.`); city = ''; }
+    catch (err) { wxError = err.message; }
+  }
+  function useHere() {
+    wxError = '';
+    if (!navigator.geolocation) { wxError = 'This device cannot share its location.'; return; }
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => { await setWx({ place: { lat: roundCoord(pos.coords.latitude), lon: roundCoord(pos.coords.longitude), name: 'Near you' } }); toast('Weather for your area.'); },
+      () => { wxError = 'Location was not shared. You can type a town instead.'; },
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600000 },
+    );
+  }
+  const looks = $derived({ palette: 'campus', hemisphere: 'north', ...(live.meta.looks || {}) });
+  async function setLooks(patch) { await setMeta('looks', { ...looks, ...patch }); }
+  const bday = $derived(live.meta.birthday || { month: 0, day: 0 });
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  async function setBirthday(patch) {
+    const next = { ...bday, ...patch };
+    await setMeta('birthday', next.month && next.day ? next : { month: next.month || 0, day: next.day || 0 });
+    toast(next.month && next.day ? 'Birthday saved.' : 'Birthday cleared.');
+  }
+  const times = $derived(dayTimes(live.meta));
+  async function setTimes(patch) {
+    await setMeta('dayTimes', { ...times, ...patch });
+    toast('Your day times are saved.');
+  }
   import { DEFAULT_MINDFUL_PREFS, nudgePrefs } from '../mindful/mindful.js';
   import { DEFAULT_ALERT_PREFS } from '../../awareness/engine.js';
   import { clearAlertResponses } from '../../data/repo.js';
@@ -267,14 +302,94 @@
 </section>
 
 <section class="card">
-  <h2>Evening mode</h2>
-  <p class="small muted">After this time, the briefing and bell schedule fold away under "Work stuff, done for today", and the Today page shows ideas for the evening instead.</p>
-  <label>Starts at
-    <select value={live.meta.eveningPrefs?.startHour ?? 17} onchange={async (e) => { await setMeta('eveningPrefs', { startHour: Number(e.target.value) }); toast('Evening mode updated.'); }}>
-      <option value={0}>Off</option>
-      {#each [15, 16, 17, 18, 19, 20] as h}<option value={h}>{hourLabel(h)}</option>{/each}
-    </select>
-  </label>
+  <h2>Your day</h2>
+  <p class="small muted">The greeting follows these times. From your evening time until the next morning, the briefing and bell schedule fold away and Today shows evening ideas instead. Closing the day after midnight still counts for the day before.</p>
+  <div class="form-row">
+    <label>Morning starts
+      <select value={times.morning} onchange={(e) => setTimes({ morning: e.target.value })}>
+        {#each halfHours(240, 660) as [v, l]}<option value={v}>{l}</option>{/each}
+      </select>
+    </label>
+    <label>Evening starts
+      <select value={times.evening} onchange={(e) => setTimes({ evening: e.target.value })}>
+        <option value="">Off (no evening mode)</option>
+        {#each halfHours(840, 1260) as [v, l]}<option value={v}>{l}</option>{/each}
+      </select>
+    </label>
+    <label>Bedtime (optional)
+      <select value={times.bedtime} onchange={(e) => setTimes({ bedtime: e.target.value })}>
+        <option value="">Not set</option>
+        {#each halfHours(1200, 1530) as [v, l]}<option value={v}>{l}</option>{/each}
+      </select>
+    </label>
+  </div>
+  <p class="small muted">With a bedtime set, a quiet wind-down card shows on Today in the 45 minutes before it.</p>
+</section>
+
+<section class="card">
+  <h2>Look and feel</h2>
+  <p class="small muted">Pick a calm colour theme, or keep the campus colours that follow the campus you're viewing.</p>
+  <div class="palette-row" role="radiogroup" aria-label="Colour theme">
+    {#each Object.entries(PALETTES) as [k, p]}
+      <button class="chip" role="radio" aria-checked={looks.palette === k} class:active={looks.palette === k} onclick={() => setLooks({ palette: k })}>
+        {#if p.accent}<span class="swatch" style="background:{p.accent}" aria-hidden="true"></span>{/if}{p.label}
+      </button>
+    {/each}
+  </div>
+  <div class="form-row">
+    <label>Seasons for
+      <select value={looks.hemisphere} onchange={(e) => setLooks({ hemisphere: e.target.value })}>
+        <option value="north">Northern hemisphere</option>
+        <option value="south">Southern hemisphere</option>
+      </select>
+    </label>
+    <label>Birthday month
+      <select value={bday.month} onchange={(e) => setBirthday({ month: Number(e.target.value) })}>
+        <option value={0}>Not set</option>
+        {#each MONTHS as m, i}<option value={i + 1}>{m}</option>{/each}
+      </select>
+    </label>
+    <label>Birthday day
+      <select value={bday.day} onchange={(e) => setBirthday({ day: Number(e.target.value) })}>
+        <option value={0}>Not set</option>
+        {#each Array.from({ length: 31 }, (_, i) => i + 1) as d}<option value={d}>{d}</option>{/each}
+      </select>
+    </label>
+  </div>
+  <p class="small muted">On your birthday, Today shows a little card and confetti (once a year, and never if your device is set to reduce motion).</p>
+</section>
+
+<section class="card">
+  <h2>Holidays</h2>
+  <p class="small muted">US public holidays and a few well-known days (like Mother's Day) on the calendar, worked out on this device. A public holiday tomorrow shows in Looking ahead. Your school calendar may differ.</p>
+  <label class="radio"><input type="checkbox" checked={live.meta.holidayPrefs?.enabled !== false} onchange={async (e) => { await setMeta('holidayPrefs', { enabled: e.target.checked }); toast(e.target.checked ? 'Holidays are on.' : 'Holidays are off.'); }} /> Show holidays</label>
+</section>
+
+<section class="card">
+  <h2>Weather (optional)</h2>
+  <p class="small muted">Off unless you turn it on. Uses Open-Meteo, a free service with no account. Only a rounded location (about 10 km) is sent, and the last forecast is kept for offline.</p>
+  <label class="radio"><input type="checkbox" checked={wx.enabled} onchange={(e) => setWx({ enabled: e.target.checked })} /> Show weather on Today</label>
+  {#if wx.enabled}
+    <p class="small">{wx.place ? `Location: ${wx.place.name || 'set'}` : 'Choose a location:'}</p>
+    <div class="row wrap">
+      <button class="btn" type="button" onclick={useHere}>Use my location</button>
+      <form class="row wrap" onsubmit={useCity}>
+        <label class="sr-only" for="wx-city">Town or city</label>
+        <input id="wx-city" bind:value={city} placeholder="Town or city" />
+        <button class="btn" type="submit">Use this town</button>
+      </form>
+    </div>
+    <label>Temperature in
+      <select value={wx.unit} onchange={(e) => setWx({ unit: e.target.value })}><option value="F">°F</option><option value="C">°C</option></select>
+    </label>
+    {#if wxError}<p class="form-error" role="alert">{wxError}</p>{/if}
+  {/if}
+</section>
+
+<section class="card">
+  <h2>Welcome tour</h2>
+  <p class="small muted">The three-step introduction from the first time you opened the app.</p>
+  <button class="btn" onclick={() => { localStorage.setItem('apa.tour', 'pending'); window.dispatchEvent(new Event('apa:tour')); }}>Replay the tour</button>
 </section>
 
 <Backup />

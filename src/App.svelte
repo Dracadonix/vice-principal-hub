@@ -5,14 +5,19 @@
   import { seedIfEmpty } from './data/seed.js';
   import { campusForDate, VIEWS, VIEW_LABELS, DEFAULT_PATTERN } from './data/campus.js';
   import { formatLongDate } from './data/dates.js';
-  import { app, tick, setView, seen } from './app/state.svelte.js';
+  import { app, tick, setView, seen, ui } from './app/state.svelte.js';
+  import Tour from './modules/care/Tour.svelte';
+  let tourOpen = $state(false);
+  const checkTour = () => { try { tourOpen = localStorage.getItem('apa.tour') === 'pending'; } catch { tourOpen = false; } };
+  if (typeof window !== 'undefined') window.addEventListener('apa:tour', checkTour);
   import { VERSION } from './app/releases.js';
   import { ROUTES, NAV_ROUTES, resolveRoute } from './app/routes.js';
   import Toasts from './ui/Toasts.svelte';
   import Icon from './ui/Icon.svelte';
   import Disclaimer from './ui/Disclaimer.svelte';
   import MindfulMoment from './modules/mindful/MindfulMoment.svelte';
-  import { startLive, computeBriefing } from './app/live.svelte.js';
+  import { startLive, computeBriefing, live } from './app/live.svelte.js';
+  import { applyPalette, seasonFor, SEASON_LABELS, SEASON_MARKS } from './modules/care/looks.js';
   import { gate, startGate, OWNER_PATH } from './keepsake/gate.svelte.js';
   startLive();
   startGate();
@@ -36,7 +41,7 @@
   const navRoutes = $derived.by(() => {
     if (!extra) return NAV_ROUTES;
     const i = NAV_ROUTES.findIndex((r) => r.path === 'perspective');
-    return [...NAV_ROUTES.slice(0, i), extra.route, ...NAV_ROUTES.slice(i)];
+    return i < 0 ? [...NAV_ROUTES, extra.route] : [...NAV_ROUTES.slice(0, i), extra.route, ...NAV_ROUTES.slice(i)];
   });
   function resolve(h) {
     const path = (h || '').replace(/^#\/?/, '').split('/')[0];
@@ -68,6 +73,7 @@
           setView(today === 'cottonwood' || today === 'idyllwild' ? today : 'both');
         }
         ready = true;
+        checkTour();
       })
       .catch((e) => {
         console.error(e);
@@ -84,12 +90,14 @@
   const pattern = $derived($patternQ?.value || DEFAULT_PATTERN);
   const overrides = $derived($overridesQ || []);
   const Page = $derived(current.route.component);
+  const season = $derived(seasonFor(app.today, live.meta.looks?.hemisphere || 'north'));
   const attention = $derived(ready ? computeBriefing(app.today, app.nowMin, app.view || 'both').groups.needsAttention.length : 0);
 
   // Campus color theme follows the selected view (display only).
   $effect(() => {
     const theme = app.view || 'both';
     document.documentElement.dataset.theme = theme;
+    applyPalette(live.meta.looks?.palette || 'campus'); // a calm colour theme, if she picked one
     const color = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
   });
@@ -101,7 +109,7 @@
       <span class="brand-mark" aria-hidden="true">AP</span>
       <div>
         <div class="brand-name">Assistant Principal Assistant</div>
-        <div class="brand-date">{formatLongDate(app.today)}</div>
+        <div class="brand-date">{formatLongDate(app.today)}<span class="season-tag" title="Season">{SEASON_MARKS[season]} {SEASON_LABELS[season]}</span></div>
       </div>
     </div>
     <a class="bell-link" href="#/dashboard" aria-label="{attention} items need attention">
@@ -156,5 +164,6 @@
 </div>
 
 {#if ready}<MindfulMoment />
-<Disclaimer />{/if}
+<Disclaimer />
+{#if tourOpen && !ui.disclaimerOpen}<Tour onclose={() => (tourOpen = false)} />{/if}{/if}
 <Toasts />

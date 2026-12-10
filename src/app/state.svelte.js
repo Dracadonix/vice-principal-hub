@@ -18,6 +18,7 @@ export const app = $state({
 // Small reactive flags the shell reads (e.g. the "New" marker for What's new).
 import { hasUnseenRelease } from './releases.js';
 export const seen = $state({ release: hasUnseenRelease() });
+export const ui = $state({ disclaimerOpen: false });
 
 export function tick() {
   app.today = toISODate();

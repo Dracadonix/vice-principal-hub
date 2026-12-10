@@ -6,6 +6,52 @@ export const VERSION = version;
 
 export const RELEASES = [
   {
+    version: '0.6.0',
+    date: '2026-12-10',
+    title: 'Little conveniences',
+    notes: [
+      'A short welcome tour for new installs (you can replay it from Settings).',
+      'Quick capture: one box to jot something down; it lands in Circle Back.',
+      'Home-screen shortcuts on Android and computers: Quick capture, Circle Back, Calendar and Day Reset. (iPhone doesn\'t support these.)',
+      'Optional weather on Today, with an "umbrella tomorrow" heads-up. Off unless you turn it on in Settings.',
+    ],
+  },
+  {
+    version: '0.5.0',
+    date: '2026-12-10',
+    title: 'Colours, seasons and celebrations',
+    notes: [
+      'Calm colour themes (Sage, Sea, Lavender, Rose, Clay) in Settings, or keep the campus colours.',
+      'A small season label next to the date, for either hemisphere.',
+      'Birthday mode: set your birthday in Settings, and on the day Today shows a card and a little confetti (once a year).',
+      'Weekly review: on Sundays, Today offers a look back at your week and ahead at the next, with two optional questions. It\'s also in Tools any day.',
+    ],
+  },
+  {
+    version: '0.4.0',
+    date: '2026-12-10',
+    title: 'Your day, your times',
+    notes: [
+      'Tell the app when your morning and evening start (Settings, Your day). The greeting follows them, and evening mode now lasts until the next morning.',
+      'Closing the day after midnight still counts for the day before.',
+      'Optional bedtime: in the 45 minutes before it, a quiet wind-down card with a breathing circle shows on Today.',
+      'A daily journal prompt on Day Reset, with "Another one" if it doesn\'t fit.',
+      'Focus timer in Tools: pick a length, and a soft chime plays at the end.',
+    ],
+  },
+  {
+    version: '0.3.0',
+    date: '2026-12-10',
+    title: 'Planning helpers',
+    notes: [
+      'Repeating tasks: daily, school days, weekly or monthly. Ticking one off moves it to its next date.',
+      'A "Next up" card on Today shows what is coming and how long until it starts.',
+      'Countdowns: tick "Count down to this on Today" on an event, and Today shows up to three.',
+      'US holidays on the calendar, with a heads-up the day before a public holiday. You can turn them off in Settings.',
+      'Import a calendar file (.ics) from Google, Apple or Outlook without making copies, and export yours. After saving an event you can add it to your phone\'s calendar.',
+    ],
+  },
+  {
     version: '0.2.0',
     date: '2026-12-10',
     title: 'Sturdier on every device',

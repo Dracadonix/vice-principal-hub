@@ -2,7 +2,8 @@
   import { liveQuery } from 'dexie';
   import { db } from '../../data/db.js';
   import { filterByView } from '../../data/campus.js';
-  import { saveTask, deleteTask } from '../../data/repo.js';
+  import { saveTask, deleteTask, completeTask } from '../../data/repo.js';
+  import { REPEATS, repeatLabel } from './repeat.js';
   import { formatShortDate } from '../../data/dates.js';
   import { app, toast, go } from '../../app/state.svelte.js';
   import CampusBadge from '../../ui/CampusBadge.svelte';
@@ -25,7 +26,7 @@
   });
 
   function blank() {
-    return { title: '', description: '', campus: app.view === 'both' || !app.view ? 'shared' : app.view, category: 'Other', priority: 'normal', status: 'open', dueDate: '', followUpDate: '', waitingOn: '', notes: '' };
+    return { title: '', description: '', campus: app.view === 'both' || !app.view ? 'shared' : app.view, category: 'Other', priority: 'normal', status: 'open', dueDate: '', followUpDate: '', waitingOn: '', notes: '', repeat: '' };
   }
 
   let editing = $state(null);
@@ -52,8 +53,13 @@
   function close() { editing = null; error = ''; if (arg) go('tasks'); }
 
   async function setStatus(t, status) {
+    if (status === 'done') {
+      const r = await completeTask($state.snapshot(t), app.today);
+      toast(r.repeated ? `Done. Next one: ${formatShortDate(r.task.dueDate)}.` : 'Marked done.');
+      return;
+    }
     await saveTask({ ...t, status });
-    toast(status === 'done' ? 'Marked done.' : 'Reopened.');
+    toast('Reopened.');
   }
 
   async function remove() {
@@ -96,6 +102,10 @@
       <label>Due date<input type="date" bind:value={editing.dueDate} /></label>
       <label>Follow-up date<input type="date" bind:value={editing.followUpDate} /></label>
     </div>
+    <label>Repeats
+      <select bind:value={editing.repeat}>{#each Object.entries(REPEATS) as [k, l]}<option value={k}>{l}</option>{/each}</select>
+    </label>
+    {#if editing.repeat}<p class="small muted">When you tick it off, it moves to its next date instead of finishing.{editing.dueDate ? '' : ' It starts from today.'}</p>{/if}
     {#if editing.status === 'waiting'}
       <label>Waiting on<input bind:value={editing.waitingOn} placeholder="Who or what?" /></label>
     {/if}
@@ -130,6 +140,7 @@
                 {#if t.status === 'waiting' && t.waitingOn} · waiting on {t.waitingOn}{/if}
                 {#if t.followUpDate} · follow up {formatShortDate(t.followUpDate)}{/if}
                 {#if t.priority === 'high'} · <strong>high priority</strong>{/if}
+                {#if t.repeat} · <span class="repeat-tag">↻ {repeatLabel(t.repeat).toLowerCase()}</span>{/if}
               </span>
             </button>
             <CampusBadge campus={t.campus} />

@@ -53,6 +53,7 @@ export function computeBriefing(today, nowMin, view) {
     absences: live.absences,
     resources: live.resources,
     bookings: live.bookings,
+    holidays: live.meta.holidayPrefs?.enabled !== false,
   }, { today, nowMin }, alertPrefs());
   const { visible, hidden } = applyResponses(alerts, live.alertStates, new Date().toISOString());
   return { groups: groupAlerts(visible, view), hiddenCount: groupAlerts(hidden, view) };

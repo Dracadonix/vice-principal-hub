@@ -14,9 +14,16 @@
   import WinsJar from '../modules/wins/WinsJar.svelte';
   import { winForToday, isBusyDay } from '../modules/wins/wins.js';
   import EveningCard from '../modules/evening/EveningCard.svelte';
-  import { isEvening } from '../modules/evening/ideas.js';
+  import { dayTimes, inEvening, greetingFor, workDate, bedtimeSoon } from '../modules/care/daytimes.js';
+  import WindDown from '../modules/care/WindDown.svelte';
+  import Birthday from '../modules/care/Birthday.svelte';
+  import WeatherCard from '../modules/weather/WeatherCard.svelte';
+  import { isBirthday } from '../modules/care/looks.js';
+  import { weekStart } from '../modules/care/review.js';
   import { GRACE_QUOTES } from './graceQuotes.js';
   import PerspectiveCard from '../modules/perspective/PerspectiveCard.svelte';
+  import { nextUp, countdowns } from '../modules/planning/nextup.js';
+  import { filterByView } from '../data/campus.js';
 
   let { pattern, overrides } = $props();
 
@@ -63,16 +70,21 @@
     localStorage.setItem('apa.openBellGroups', JSON.stringify(openGroups));
   }
 
-  const greeting = $derived(app.nowMin < 720 ? 'Good morning' : app.nowMin < 1020 ? 'Good afternoon' : 'Good evening');
+  const times = $derived(dayTimes(live.meta));
+  const greeting = $derived(greetingFor(app.nowMin, times));
+  // After midnight but before her morning, it's still last night's work day.
+  const workDay = $derived(workDate(app.today, app.nowMin, times));
+  const bedIn = $derived(bedtimeSoon(app.nowMin, times));
+  const birthday = $derived(isBirthday(app.today, live.meta.birthday));
+  const reviewDue = $derived(weekdayKey(app.today) === 'sun' && !live.meta[`weeklyReview:${weekStart(app.today)}`]);
   const name = $derived($profileQ?.value?.name);
 
   // End-of-Day Reset: once the day is closed, work tucks away until tomorrow.
-  const todayReset = $derived(live.dayResets.find((r) => r.date === app.today));
+  const todayReset = $derived(live.dayResets.find((r) => r.date === workDay));
   const dayClosed = $derived(!!todayReset?.closedAt);
   const tomorrowPriorities = $derived((todayReset?.priorityTaskIds || []).map((id) => live.tasks.find((t) => t.id === id)).filter(Boolean));
   // Evening mode: after the evening hour, work tucks away too.
-  const eveningHour = $derived(live.meta.eveningPrefs?.startHour ?? 17);
-  const evening = $derived(isEvening(app.nowMin, eveningHour));
+  const evening = $derived(inEvening(app.nowMin, times));
   const tucked = $derived(dayClosed || evening);
   let peek = $state(false);
   $effect(() => { if (!tucked) peek = false; });
@@ -80,6 +92,11 @@
   // Wins jar: on busy or hard days, bring back a past win.
   const busy = $derived(isBusyDay(briefing));
   const rememberWin = $derived(busy ? winForToday(live.wins, app.today) : null);
+
+  // Next up and countdowns (read-only)
+  const viewCommitments = $derived(filterByView(app.view || 'both', live.commitments));
+  const next = $derived(nextUp({ commitments: viewCommitments, tasks: filterByView(app.view || 'both', live.tasks) }, app.today, app.nowMin));
+  const counts = $derived(countdowns(live.commitments, app.today));
 
   // A different reminder each time the app opens.
   const grace = GRACE_QUOTES[Math.floor(Math.random() * GRACE_QUOTES.length)];
@@ -148,7 +165,47 @@
   </div>
 </section>
 
+{#if birthday}<Birthday year={app.today.slice(0, 4)} />{/if}
+
+{#if reviewDue}
+  <section class="card review-nudge">
+    <p><strong>It's Sunday.</strong> Your week in review is ready when you are.</p>
+    <button class="btn" onclick={() => go('review')}>Open weekly review</button>
+  </section>
+{/if}
+
+{#if bedIn}<WindDown minutes={bedIn} closed={dayClosed} />{/if}
+
 <PerspectiveCard />
+
+{#if (next && !tucked) || counts.length || live.meta.weatherPrefs?.enabled}
+  <div class="glance">
+    <WeatherCard />
+    {#if next && !tucked}
+      <section class="card next-up" aria-labelledby="next-h">
+        <h2 id="next-h" class="glance-title"><Icon name="clock" size={16} /> Next up</h2>
+        <button class="next-main" onclick={() => (next.kind === 'task' ? go('tasks', next.item.id) : go('calendar', next.item.id))}>
+          <span class="next-title">{next.title}</span>
+          <span class="next-when">
+            {#if next.date}{formatShortDate(next.date)}{next.start ? ` · ${formatTime(next.start)}` : ''} · {next.when}
+            {:else if next.start}{formatTime(next.start)} · <strong>{next.when}</strong>
+            {:else}{next.when}{/if}
+          </span>
+        </button>
+      </section>
+    {/if}
+    {#if counts.length}
+      <section class="card countdowns" aria-labelledby="count-h">
+        <h2 id="count-h" class="glance-title"><Icon name="calendar" size={16} /> Counting down</h2>
+        <ul>
+          {#each counts as c (c.item.id)}
+            <li><button class="link" onclick={() => go('calendar', c.item.id)}>{c.title}</button><span class="count-days">{c.text}</span></li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+  </div>
+{/if}
 
 {#if rememberWin}
   <section class="card win-remember" aria-label="From your wins jar">

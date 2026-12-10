@@ -1,7 +1,9 @@
 <script>
   // A short notice shown each time the app is opened (once per launch).
   const KEY = 'apa.disclaimerSeen';
+  import { ui } from '../app/state.svelte.js';
   let open = $state(!sessionStorage.getItem(KEY));
+  $effect(() => { ui.disclaimerOpen = open; });
   let btn = $state();
   $effect(() => { if (open) btn?.focus(); });
   function close() { sessionStorage.setItem(KEY, '1'); open = false; }

@@ -2,6 +2,8 @@
 // so every record gets consistent ids, timestamps and campus checks.
 import { db } from './db.js';
 import { RECORD_CAMPUSES } from './campus.js';
+import { addDays } from './dates.js';
+import { nextDue } from '../modules/tasks/repeat.js';
 
 // Saves to the same record wait their turn, so two quick edits can't overwrite each other.
 const queues = new Map();
@@ -54,6 +56,27 @@ async function saveTaskNow(task) {
   return rec;
 }
 
+/**
+ * Tick a task off. A repeating task moves to its next date and stays open;
+ * any other task is marked done. Only ever runs because she ticked it.
+ */
+export async function completeTask(task, today) {
+  if (task.repeat) {
+    const next = nextDue(task, today);
+    const shift = task.dueDate && task.followUpDate ? Math.round((Date.parse(next) - Date.parse(task.dueDate)) / 86400000) : 0;
+    const rec = await saveTask({
+      ...task,
+      status: 'open',
+      dueDate: next,
+      followUpDate: task.followUpDate && shift ? addDays(task.followUpDate, shift) : task.followUpDate,
+      repeatDay: task.repeatDay || Number((task.dueDate || today).slice(8)),
+      lastDoneAt: new Date().toISOString(),
+      timesDone: (task.timesDone || 0) + 1,
+    });
+    return { repeated: true, task: rec };
+  }
+  return { repeated: false, task: await saveTask({ ...task, status: 'done' }) };
+}
 export async function deleteTask(id) {
   await db.transaction('rw', db.tasks, db.walkthroughs, db.meetings, async () => {
     const t = await db.tasks.get(id);
@@ -84,7 +107,16 @@ async function saveCommitmentNow(c) {
 }
 
 export async function deleteCommitment(id) {
-  await db.commitments.delete(id);
+  await db.transaction('rw', db.commitments, db.meta, async () => {
+    const c = await db.commitments.get(id);
+    if (c?.icsUid) {
+      const row = await db.meta.get('icsDeletedUids');
+      const list = new Set(row?.value || []);
+      list.add(c.icsUid);
+      await db.meta.put({ key: 'icsDeletedUids', value: [...list] });
+    }
+    await db.commitments.delete(id);
+  });
 }
 
 export async function saveBellSchedule(s) {

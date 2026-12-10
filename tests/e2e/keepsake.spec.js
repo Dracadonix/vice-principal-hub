@@ -8,6 +8,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('apa.disclaimerSeen', '1'));
+  await page.addInitScript(() => { if (!localStorage.getItem('apa.tour')) localStorage.setItem('apa.tour', 'done'); });
   await page.addInitScript(() => localStorage.setItem('apa.nudges', JSON.stringify({ lastAt: 4102444800000 })));
   await page.clock.install({ time: NOW });
 });

@@ -7,6 +7,8 @@ const NOW = new Date('2026-12-10T09:05:00-08:00');
 test.beforeEach(async ({ page }, info) => {
   if (!info.title.includes('disclaimer')) await page.addInitScript(() => sessionStorage.setItem('apa.disclaimerSeen', '1'));
   // Keep nudges out of the way except in the tests about them.
+  // The welcome tour is for brand-new installs; it has its own test.
+  if (!info.title.includes('welcome tour')) await page.addInitScript(() => { if (!localStorage.getItem('apa.tour')) localStorage.setItem('apa.tour', 'done'); });
   if (!/mindful|nudge/.test(info.title)) await page.addInitScript(() => localStorage.setItem('apa.nudges', JSON.stringify({ lastAt: 4102444800000 })));
 });
 
@@ -230,7 +232,7 @@ for (const [name, size] of [['tablet-landscape', { width: 1180, height: 820 }], 
       };
     }));
     await page.reload();
-    await expect(page.getByText('Grade-level meeting')).toBeVisible();
+    await expect(page.locator('.briefing').getByText('Grade-level meeting')).toBeVisible();
     await page.screenshot({ path: `test-results/screens/${name}.png`, fullPage: true });
     await page.getByRole('radio', { name: 'Idyllwild' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'idyllwild');
@@ -462,7 +464,7 @@ test('after 5 PM work tucks away and evening ideas appear', async ({ page }) => 
   await page.screenshot({ path: 'test-results/now/evening.png', fullPage: false });
   // Turn it off in Settings
   await page.goto('/#/settings');
-  await page.getByLabel('Starts at').selectOption('0');
+  await page.getByLabel('Evening starts').selectOption('');
   await page.goto('/#/dashboard');
   await expect(page.locator('.evening')).toHaveCount(0);
   await expect(page.locator('.tuck')).not.toHaveClass(/tucked/);
@@ -696,4 +698,181 @@ test('student corner: games, jokes and good news printables', async ({ page }) =
   await expect(page.locator('.certificate')).toContainText('Mia');
   await page.getByRole('button', { name: /Good news slips/ }).click();
   await expect(page.locator('.slip')).toHaveCount(8);
+});
+
+test('planning: repeating task, next up, countdown, holidays and calendar files', async ({ page }) => {
+  await open(page, '/#/tasks/new');
+  await page.getByLabel('Title').fill('Lunch duty sign-up sheet');
+  await page.getByLabel('Due date').fill('2026-12-10');
+  await page.getByLabel('Repeats').selectOption('weekly');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('checkbox', { name: 'Mark Lunch duty sign-up sheet done' }).click();
+  await expect(page.getByText('Done. Next one: Thu, Dec 17.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Lunch duty sign-up sheet/ })).toContainText('every week');
+  // Event with a countdown, then the offer to add it to the phone
+  await page.goto('/#/calendar/new');
+  await page.getByLabel('Title').fill('Winter program');
+  await page.getByLabel('Date').fill('2026-12-15');
+  await page.getByLabel('Start').fill('09:00');
+  await page.getByLabel('Count down to this on Today').check();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText("Want it in your phone's calendar too?")).toBeVisible();
+  const dl = page.waitForEvent('download');
+  await page.getByRole('button', { name: "Add to my phone's calendar" }).click();
+  expect((await dl).suggestedFilename()).toBe('Winter program.ics');
+  // Holidays show on the calendar
+  await expect(page.locator('.holiday-note').filter({ hasText: 'Christmas Day' })).toBeVisible();
+  // Import: one new event, and importing again makes no copies
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', 'UID:e2e-1', 'DTSTART:20261211T220000Z', 'DTEND:20261211T230000Z', 'SUMMARY:Site council', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const file = { name: 'school.ics', mimeType: 'text/calendar', buffer: Buffer.from(ics) };
+  await page.getByLabel('Import a calendar file (.ics)').setInputFiles(file);
+  await page.getByRole('button', { name: 'Add 1 event' }).click();
+  await expect(page.getByRole('button', { name: /^Site council/ })).toBeVisible();
+  await page.getByLabel('Import a calendar file (.ics)').setInputFiles(file);
+  await expect(page.getByText('Nothing new to add.')).toBeVisible();
+  await expect(page.getByText('1 already here.')).toBeVisible();
+  // Today: next up and countdown
+  await page.goto('/#/dashboard');
+  await expect(page.locator('.next-up')).toContainText('Site council'); // tomorrow's event is the next thing coming
+  await expect(page.locator('.countdowns')).toContainText('Winter program');
+  await expect(page.locator('.countdowns')).toContainText('5 days');
+  // Holidays can be switched off
+  await page.goto('/#/settings');
+  await page.getByLabel('Show holidays').uncheck();
+  await page.goto('/#/calendar');
+  await expect(page.locator('.holiday-note')).toHaveCount(0);
+});
+
+test('care: day times, wind-down after midnight, journal prompt and focus timer', async ({ page }) => {
+  await open(page, '/#/settings');
+  await page.getByLabel('Morning starts').selectOption('06:30');
+  await page.getByLabel('Bedtime (optional)').selectOption('00:30');
+  await expect(page.getByText('Your day times are saved.').first()).toBeVisible();
+  // Just after midnight: still evening, the wind-down card shows, and closing counts for the day before
+  await page.clock.setFixedTime(new Date('2026-12-11T00:05:00-08:00'));
+  await page.goto('/#/dashboard');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: /Good evening/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Time to wind down' })).toBeVisible();
+  await expect(page.locator('.wind-down')).toContainText('Bedtime in 25 min');
+  await page.locator('.wind-down').getByRole('button', { name: 'Close the day' }).click();
+  await expect(page.getByText('Thursday, December 10. A few minutes')).toBeVisible();
+  await expect(page.locator('.journal-prompt')).toContainText('?');
+  const p1 = await page.locator('.journal-prompt').innerText();
+  await page.getByRole('button', { name: 'Another one' }).click();
+  await expect(page.locator('.journal-prompt')).not.toHaveText(p1);
+  // Focus timer
+  await page.clock.install({ time: new Date('2026-12-11T09:00:00-08:00') });
+  await page.goto('/#/focus');
+  await page.reload();
+  await page.getByRole('radio', { name: '10 min' }).click();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.clock.runFor(61_000);
+  await expect(page.getByRole('timer')).toHaveText('8:59');
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.goto('/#/tools');
+  await page.goto('/#/focus');
+  await expect(page.getByRole('timer')).toHaveText('8:59'); // kept while away
+  await page.getByRole('button', { name: 'Resume' }).click();
+  await page.clock.runFor(540_000);
+  await expect(page.getByText("Time's up.")).toBeVisible();
+});
+
+test('looks: calm theme, season label, birthday card with confetti once, and the Sunday review', async ({ page }) => {
+  await open(page, '/#/settings');
+  await expect(page.locator('.season-tag')).toContainText('Winter');
+  await page.getByRole('radio', { name: 'Sage' }).click();
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--accent'))).toBe('#4a6b52');
+  await page.getByRole('radio', { name: 'Campus colours' }).click();
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--accent'))).toBe('');
+  await page.getByLabel('Seasons for').selectOption('south');
+  await expect(page.locator('.season-tag')).toContainText('Summer');
+  await page.getByLabel('Birthday month').selectOption('12');
+  await page.getByLabel('Birthday day').selectOption('10');
+  await page.goto('/#/dashboard');
+  await expect(page.getByRole('heading', { name: 'Happy birthday!' })).toBeVisible();
+  await expect(page.locator('.confetti span').first()).toBeAttached();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Happy birthday!' })).toBeVisible();
+  await expect(page.locator('.confetti')).toHaveCount(0); // once a year
+  // Sunday: the weekly review card, and saving answers
+  await page.clock.setFixedTime(new Date('2026-12-13T10:00:00-08:00'));
+  await page.reload();
+  await page.getByRole('button', { name: 'Open weekly review' }).click();
+  await expect(page.getByRole('heading', { name: 'Weekly review', level: 1 })).toBeVisible();
+  await page.getByLabel('What went well this week?').fill('The birthday!');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.goto('/#/dashboard');
+  await expect(page.getByRole('button', { name: 'Open weekly review' })).toHaveCount(0);
+});
+
+test('no confetti when the device asks for reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, '/#/settings');
+  await page.getByLabel('Birthday month').selectOption('12');
+  await page.getByLabel('Birthday day').selectOption('10');
+  await page.goto('/#/dashboard');
+  await expect(page.getByRole('heading', { name: 'Happy birthday!' })).toBeVisible();
+  await expect(page.locator('.confetti')).toHaveCount(0);
+});
+
+test('welcome tour on a brand-new install, replay from Settings, not for people already using the app', async ({ page }) => {
+  await open(page);
+  const tour = page.getByRole('dialog');
+  await expect(tour).toContainText('Step 1 of 3');
+  await tour.getByLabel('When does your morning start?').selectOption('07:00');
+  await tour.getByRole('button', { name: 'Next' }).click();
+  await expect(tour).toContainText('Your day at a glance');
+  await tour.getByRole('button', { name: 'Back' }).click();
+  await expect(tour).toContainText('Step 1 of 3');
+  await tour.getByRole('button', { name: 'Next' }).click();
+  await tour.getByRole('button', { name: 'Next' }).click();
+  await tour.getByRole('button', { name: "Let's go" }).click();
+  await expect(tour).toHaveCount(0);
+  await page.goto('/#/settings');
+  await expect(page.getByLabel('Morning starts')).toHaveValue('07:00'); // the answer was kept
+  await page.reload();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Replay the tour' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Step 1 of 3');
+  await page.getByRole('button', { name: 'Skip' }).click();
+  // Someone who set the app up before this update never sees it
+  await page.evaluate(() => localStorage.removeItem('apa.tour'));
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('quick capture opens focused and keeps fast entries; manifest has shortcuts', async ({ page }) => {
+  await open(page, '/#/capture');
+  const box = page.getByLabel("What's on your mind?");
+  await expect(box).toBeFocused();
+  await box.fill('Ask about gym lights');
+  await box.press('Enter');
+  await box.fill('Order more lanyards');
+  await box.press('Enter');
+  await expect(page.getByText('Captured: Order more lanyards')).toBeVisible();
+  await page.goto('/#/tasks');
+  await expect(page.getByRole('button', { name: /^Ask about gym lights/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Order more lanyards/ })).toBeVisible();
+  const manifest = await (await page.request.get('/manifest.webmanifest')).json();
+  expect(manifest.shortcuts.map((s) => s.url)).toEqual(['./#/capture', './#/tasks', './#/calendar', './#/reset']);
+});
+
+test('optional weather: off by default, a typed town, umbrella heads-up', async ({ page }) => {
+  await page.route('https://geocoding-api.open-meteo.com/**', (r) => r.fulfill({ json: { results: [{ name: 'Hemet', admin1: 'California', latitude: 33.7476, longitude: -116.972 }] } }));
+  let asked = '';
+  await page.route('https://api.open-meteo.com/**', (r) => { asked = r.request().url(); r.fulfill({ json: { current: { temperature_2m: 58, weather_code: 2 }, daily: { weather_code: [2, 63], temperature_2m_max: [64, 57], temperature_2m_min: [41, 45], precipitation_probability_max: [5, 70] } } }); });
+  await open(page);
+  await expect(page.locator('.weather')).toHaveCount(0);
+  await page.goto('/#/settings');
+  await page.getByLabel('Show weather on Today').check();
+  await page.getByLabel('Town or city').fill('Hemet');
+  await page.getByRole('button', { name: 'Use this town' }).click();
+  await expect(page.getByText('Location: Hemet, California')).toBeVisible();
+  await page.goto('/#/dashboard');
+  await expect(page.locator('.weather')).toContainText('58°F');
+  await expect(page.locator('.weather')).toContainText('Umbrella tomorrow');
+  expect(asked).toContain('latitude=33.7');
+  expect(asked).toContain('longitude=-117');
 });
