@@ -7,6 +7,8 @@ const NOW = new Date('2026-12-10T09:05:00-08:00');
 test.beforeEach(async ({ page }, info) => {
   if (!info.title.includes('disclaimer')) await page.addInitScript(() => sessionStorage.setItem('apa.disclaimerSeen', '1'));
   // Keep nudges out of the way except in the tests about them.
+  // The welcome tour is for brand-new installs; it has its own test.
+  if (!info.title.includes('welcome tour')) await page.addInitScript(() => { if (!localStorage.getItem('apa.tour')) localStorage.setItem('apa.tour', 'done'); });
   if (!/mindful|nudge/.test(info.title)) await page.addInitScript(() => localStorage.setItem('apa.nudges', JSON.stringify({ lastAt: 4102444800000 })));
 });
 
@@ -812,4 +814,65 @@ test('no confetti when the device asks for reduced motion', async ({ page }) => 
   await page.goto('/#/dashboard');
   await expect(page.getByRole('heading', { name: 'Happy birthday!' })).toBeVisible();
   await expect(page.locator('.confetti')).toHaveCount(0);
+});
+
+test('welcome tour on a brand-new install, replay from Settings, not for people already using the app', async ({ page }) => {
+  await open(page);
+  const tour = page.getByRole('dialog');
+  await expect(tour).toContainText('Step 1 of 3');
+  await tour.getByLabel('When does your morning start?').selectOption('07:00');
+  await tour.getByRole('button', { name: 'Next' }).click();
+  await expect(tour).toContainText('Your day at a glance');
+  await tour.getByRole('button', { name: 'Back' }).click();
+  await expect(tour).toContainText('Step 1 of 3');
+  await tour.getByRole('button', { name: 'Next' }).click();
+  await tour.getByRole('button', { name: 'Next' }).click();
+  await tour.getByRole('button', { name: "Let's go" }).click();
+  await expect(tour).toHaveCount(0);
+  await page.goto('/#/settings');
+  await expect(page.getByLabel('Morning starts')).toHaveValue('07:00'); // the answer was kept
+  await page.reload();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Replay the tour' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Step 1 of 3');
+  await page.getByRole('button', { name: 'Skip' }).click();
+  // Someone who set the app up before this update never sees it
+  await page.evaluate(() => localStorage.removeItem('apa.tour'));
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('quick capture opens focused and keeps fast entries; manifest has shortcuts', async ({ page }) => {
+  await open(page, '/#/capture');
+  const box = page.getByLabel("What's on your mind?");
+  await expect(box).toBeFocused();
+  await box.fill('Ask about gym lights');
+  await box.press('Enter');
+  await box.fill('Order more lanyards');
+  await box.press('Enter');
+  await expect(page.getByText('Captured: Order more lanyards')).toBeVisible();
+  await page.goto('/#/tasks');
+  await expect(page.getByRole('button', { name: /^Ask about gym lights/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Order more lanyards/ })).toBeVisible();
+  const manifest = await (await page.request.get('/manifest.webmanifest')).json();
+  expect(manifest.shortcuts.map((s) => s.url)).toEqual(['./#/capture', './#/tasks', './#/calendar', './#/reset']);
+});
+
+test('optional weather: off by default, a typed town, umbrella heads-up', async ({ page }) => {
+  await page.route('https://geocoding-api.open-meteo.com/**', (r) => r.fulfill({ json: { results: [{ name: 'Hemet', admin1: 'California', latitude: 33.7476, longitude: -116.972 }] } }));
+  let asked = '';
+  await page.route('https://api.open-meteo.com/**', (r) => { asked = r.request().url(); r.fulfill({ json: { current: { temperature_2m: 58, weather_code: 2 }, daily: { weather_code: [2, 63], temperature_2m_max: [64, 57], temperature_2m_min: [41, 45], precipitation_probability_max: [5, 70] } } }); });
+  await open(page);
+  await expect(page.locator('.weather')).toHaveCount(0);
+  await page.goto('/#/settings');
+  await page.getByLabel('Show weather on Today').check();
+  await page.getByLabel('Town or city').fill('Hemet');
+  await page.getByRole('button', { name: 'Use this town' }).click();
+  await expect(page.getByText('Location: Hemet, California')).toBeVisible();
+  await page.goto('/#/dashboard');
+  await expect(page.locator('.weather')).toContainText('58°F');
+  await expect(page.locator('.weather')).toContainText('Umbrella tomorrow');
+  expect(asked).toContain('latitude=33.7');
+  expect(asked).toContain('longitude=-117');
 });

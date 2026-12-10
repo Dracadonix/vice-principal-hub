@@ -10,6 +10,25 @@
   import Backup from './Backup.svelte';
   import { dayTimes, halfHours } from '../care/daytimes.js';
   import { PALETTES } from '../care/looks.js';
+  import { findCity, roundCoord, defaultUnit } from '../weather/weather.js';
+  const wx = $derived({ enabled: false, unit: defaultUnit(), place: null, ...(live.meta.weatherPrefs || {}) });
+  let city = $state('');
+  let wxError = $state('');
+  async function setWx(patch) { await setMeta('weatherPrefs', { ...wx, ...patch }); }
+  async function useCity(e) {
+    e.preventDefault(); wxError = '';
+    try { const place = await findCity(city.trim()); await setWx({ place }); toast(`Weather for ${place.name}.`); city = ''; }
+    catch (err) { wxError = err.message; }
+  }
+  function useHere() {
+    wxError = '';
+    if (!navigator.geolocation) { wxError = 'This device cannot share its location.'; return; }
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => { await setWx({ place: { lat: roundCoord(pos.coords.latitude), lon: roundCoord(pos.coords.longitude), name: 'Near you' } }); toast('Weather for your area.'); },
+      () => { wxError = 'Location was not shared. You can type a town instead.'; },
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600000 },
+    );
+  }
   const looks = $derived({ palette: 'campus', hemisphere: 'north', ...(live.meta.looks || {}) });
   async function setLooks(patch) { await setMeta('looks', { ...looks, ...patch }); }
   const bday = $derived(live.meta.birthday || { month: 0, day: 0 });
@@ -344,6 +363,33 @@
   <h2>Holidays</h2>
   <p class="small muted">US public holidays and a few well-known days (like Mother's Day) on the calendar, worked out on this device. A public holiday tomorrow shows in Looking ahead. Your school calendar may differ.</p>
   <label class="radio"><input type="checkbox" checked={live.meta.holidayPrefs?.enabled !== false} onchange={async (e) => { await setMeta('holidayPrefs', { enabled: e.target.checked }); toast(e.target.checked ? 'Holidays are on.' : 'Holidays are off.'); }} /> Show holidays</label>
+</section>
+
+<section class="card">
+  <h2>Weather (optional)</h2>
+  <p class="small muted">Off unless you turn it on. Uses Open-Meteo, a free service with no account. Only a rounded location (about 10 km) is sent, and the last forecast is kept for offline.</p>
+  <label class="radio"><input type="checkbox" checked={wx.enabled} onchange={(e) => setWx({ enabled: e.target.checked })} /> Show weather on Today</label>
+  {#if wx.enabled}
+    <p class="small">{wx.place ? `Location: ${wx.place.name || 'set'}` : 'Choose a location:'}</p>
+    <div class="row wrap">
+      <button class="btn" type="button" onclick={useHere}>Use my location</button>
+      <form class="row wrap" onsubmit={useCity}>
+        <label class="sr-only" for="wx-city">Town or city</label>
+        <input id="wx-city" bind:value={city} placeholder="Town or city" />
+        <button class="btn" type="submit">Use this town</button>
+      </form>
+    </div>
+    <label>Temperature in
+      <select value={wx.unit} onchange={(e) => setWx({ unit: e.target.value })}><option value="F">°F</option><option value="C">°C</option></select>
+    </label>
+    {#if wxError}<p class="form-error" role="alert">{wxError}</p>{/if}
+  {/if}
+</section>
+
+<section class="card">
+  <h2>Welcome tour</h2>
+  <p class="small muted">The three-step introduction from the first time you opened the app.</p>
+  <button class="btn" onclick={() => { localStorage.setItem('apa.tour', 'pending'); window.dispatchEvent(new Event('apa:tour')); }}>Replay the tour</button>
 </section>
 
 <Backup />

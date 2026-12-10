@@ -17,6 +17,7 @@
   import { dayTimes, inEvening, greetingFor, workDate, bedtimeSoon } from '../modules/care/daytimes.js';
   import WindDown from '../modules/care/WindDown.svelte';
   import Birthday from '../modules/care/Birthday.svelte';
+  import WeatherCard from '../modules/weather/WeatherCard.svelte';
   import { isBirthday } from '../modules/care/looks.js';
   import { weekStart } from '../modules/care/review.js';
   import { GRACE_QUOTES } from './graceQuotes.js';
@@ -175,8 +176,9 @@
 
 <PerspectiveCard />
 
-{#if (next && !tucked) || counts.length}
+{#if (next && !tucked) || counts.length || live.meta.weatherPrefs?.enabled}
   <div class="glance">
+    <WeatherCard />
     {#if next && !tucked}
       <section class="card next-up" aria-labelledby="next-h">
         <h2 id="next-h" class="glance-title"><Icon name="clock" size={16} /> Next up</h2>

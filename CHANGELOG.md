@@ -2,6 +2,12 @@
 
 All notable changes, newest first. The in-app What's new page shows the same notes.
 
+## 0.6.0 (2026-12-10): Little conveniences
+
+- Welcome tour (three steps with Skip, Back, Next) for brand-new installs only; it asks for morning and evening times. Replay from Settings.
+- Quick capture route (`#/capture`) with the input focused; web-manifest shortcuts for Quick capture, Circle Back, Calendar and Day Reset (Android and desktop; not iPhone).
+- Optional weather from Open-Meteo (free, no key): off by default, location rounded to 0.1° (about 10 km), cached hourly and shown offline, °F/°C by region, umbrella heads-up.
+
 ## 0.5.0 (2026-12-10): Colours, seasons and celebrations
 
 - Calm colour themes (Sage, Sea, Lavender, Rose, Clay) alongside the default campus colours. A unit test checks 4.5:1 contrast for each against cards, the page background, highlights and button text.

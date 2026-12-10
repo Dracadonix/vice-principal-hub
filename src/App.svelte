@@ -5,7 +5,11 @@
   import { seedIfEmpty } from './data/seed.js';
   import { campusForDate, VIEWS, VIEW_LABELS, DEFAULT_PATTERN } from './data/campus.js';
   import { formatLongDate } from './data/dates.js';
-  import { app, tick, setView, seen } from './app/state.svelte.js';
+  import { app, tick, setView, seen, ui } from './app/state.svelte.js';
+  import Tour from './modules/care/Tour.svelte';
+  let tourOpen = $state(false);
+  const checkTour = () => { try { tourOpen = localStorage.getItem('apa.tour') === 'pending'; } catch { tourOpen = false; } };
+  if (typeof window !== 'undefined') window.addEventListener('apa:tour', checkTour);
   import { VERSION } from './app/releases.js';
   import { ROUTES, NAV_ROUTES, resolveRoute } from './app/routes.js';
   import Toasts from './ui/Toasts.svelte';
@@ -45,6 +49,7 @@
           setView(today === 'cottonwood' || today === 'idyllwild' ? today : 'both');
         }
         ready = true;
+        checkTour();
       })
       .catch((e) => {
         console.error(e);
@@ -133,5 +138,6 @@
 </div>
 
 {#if ready}<MindfulMoment />
-<Disclaimer />{/if}
+<Disclaimer />
+{#if tourOpen && !ui.disclaimerOpen}<Tour onclose={() => (tourOpen = false)} />{/if}{/if}
 <Toasts />

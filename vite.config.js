@@ -23,6 +23,13 @@ export default defineConfig({
         display: 'standalone',
         start_url: '.',
         scope: '.',
+        // Long-press shortcuts on Android and desktop (iPhone doesn't support these)
+        shortcuts: [
+          { name: 'Quick capture', short_name: 'Capture', url: './#/capture', icons: [{ src: 'icon-192.png', sizes: '192x192' }] },
+          { name: 'Circle Back', short_name: 'Tasks', url: './#/tasks', icons: [{ src: 'icon-192.png', sizes: '192x192' }] },
+          { name: 'Calendar', url: './#/calendar', icons: [{ src: 'icon-192.png', sizes: '192x192' }] },
+          { name: 'Day Reset', short_name: 'Care', url: './#/reset', icons: [{ src: 'icon-192.png', sizes: '192x192' }] },
+        ],
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

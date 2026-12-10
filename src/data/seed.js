@@ -84,6 +84,8 @@ export async function seedIfEmpty() {
       await db.meta.put({ key: 'weeklyPattern', value: { ...DEFAULT_PATTERN } });
     }
     await db.meta.put({ key: 'seeded', value: new Date().toISOString() });
+    // A brand-new install gets the short welcome tour (people already using the app don't).
+    try { if (!localStorage.getItem('apa.tour')) localStorage.setItem('apa.tour', 'pending'); } catch { /* storage blocked */ }
     await db.meta.put({ key: 'starterVersion', value: STARTER_VERSION });
   });
   await addMissingStarterSchedules();

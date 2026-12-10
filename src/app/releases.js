@@ -6,6 +6,17 @@ export const VERSION = version;
 
 export const RELEASES = [
   {
+    version: '0.6.0',
+    date: '2026-12-10',
+    title: 'Little conveniences',
+    notes: [
+      'A short welcome tour for new installs (you can replay it from Settings).',
+      'Quick capture: one box to jot something down; it lands in Circle Back.',
+      'Home-screen shortcuts on Android and computers: Quick capture, Circle Back, Calendar and Day Reset. (iPhone doesn\'t support these.)',
+      'Optional weather on Today, with an "umbrella tomorrow" heads-up. Off unless you turn it on in Settings.',
+    ],
+  },
+  {
     version: '0.5.0',
     date: '2026-12-10',
     title: 'Colours, seasons and celebrations',

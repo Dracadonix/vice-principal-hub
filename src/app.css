@@ -736,3 +736,8 @@ p.center { text-align: center; }
 .review-nudge { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .review-nudge p { margin: 0; }
 .review ul { margin: 6px 0; padding-left: 20px; }
+.weather .wx-now { margin: 0 0 4px; font-size: 1.05rem; }
+.weather p { margin: 0 0 4px; }
+.wx-umbrella { font-weight: 650; color: var(--accent); }
+.tour ul { padding-left: 20px; }
+.tour li { margin: 6px 0; }

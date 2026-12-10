@@ -22,8 +22,11 @@ for (const setup of SETUPS) {
       await page.clock.install({ time: NOW });
       await page.goto('/');
       // A truly first open: the disclaimer greets her.
-      await expect(page.getByRole('dialog')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Got it' })).toBeVisible();
       await page.getByRole('button', { name: /Got it|OK|Continue/i }).first().click();
+      // A brand-new install then gets the welcome tour
+      await expect(page.getByRole('dialog', { name: /Welcome/ })).toContainText('Step 1 of 3');
+      await page.getByRole('button', { name: 'Skip' }).click();
       await expect(page.locator('#boot-error')).toBeHidden();
       for (const p of PATHS) {
         await page.goto(`/#/${p}`);
@@ -38,6 +41,7 @@ test.describe('accessibility basics on every screen', () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
       sessionStorage.setItem('apa.disclaimerSeen', '1');
+      localStorage.setItem('apa.tour', 'done');
       localStorage.setItem('apa.nudges', JSON.stringify({ lastAt: 4102444800000 }));
     });
   });
