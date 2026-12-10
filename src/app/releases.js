@@ -6,6 +6,18 @@ export const VERSION = version;
 
 export const RELEASES = [
   {
+    version: '0.4.0',
+    date: '2026-12-10',
+    title: 'Your day, your times',
+    notes: [
+      'Tell the app when your morning and evening start (Settings, Your day). The greeting follows them, and evening mode now lasts until the next morning.',
+      'Closing the day after midnight still counts for the day before.',
+      'Optional bedtime: in the 45 minutes before it, a quiet wind-down card with a breathing circle shows on Today.',
+      'A daily journal prompt on Day Reset, with "Another one" if it doesn\'t fit.',
+      'Focus timer in Tools: pick a length, and a soft chime plays at the end.',
+    ],
+  },
+  {
     version: '0.3.0',
     date: '2026-12-10',
     title: 'Planning helpers',

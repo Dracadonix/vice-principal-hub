@@ -14,7 +14,8 @@
   import WinsJar from '../modules/wins/WinsJar.svelte';
   import { winForToday, isBusyDay } from '../modules/wins/wins.js';
   import EveningCard from '../modules/evening/EveningCard.svelte';
-  import { isEvening } from '../modules/evening/ideas.js';
+  import { dayTimes, inEvening, greetingFor, workDate, bedtimeSoon } from '../modules/care/daytimes.js';
+  import WindDown from '../modules/care/WindDown.svelte';
   import { GRACE_QUOTES } from './graceQuotes.js';
   import PerspectiveCard from '../modules/perspective/PerspectiveCard.svelte';
   import { nextUp, countdowns } from '../modules/planning/nextup.js';
@@ -65,16 +66,19 @@
     localStorage.setItem('apa.openBellGroups', JSON.stringify(openGroups));
   }
 
-  const greeting = $derived(app.nowMin < 720 ? 'Good morning' : app.nowMin < 1020 ? 'Good afternoon' : 'Good evening');
+  const times = $derived(dayTimes(live.meta));
+  const greeting = $derived(greetingFor(app.nowMin, times));
+  // After midnight but before her morning, it's still last night's work day.
+  const workDay = $derived(workDate(app.today, app.nowMin, times));
+  const bedIn = $derived(bedtimeSoon(app.nowMin, times));
   const name = $derived($profileQ?.value?.name);
 
   // End-of-Day Reset: once the day is closed, work tucks away until tomorrow.
-  const todayReset = $derived(live.dayResets.find((r) => r.date === app.today));
+  const todayReset = $derived(live.dayResets.find((r) => r.date === workDay));
   const dayClosed = $derived(!!todayReset?.closedAt);
   const tomorrowPriorities = $derived((todayReset?.priorityTaskIds || []).map((id) => live.tasks.find((t) => t.id === id)).filter(Boolean));
   // Evening mode: after the evening hour, work tucks away too.
-  const eveningHour = $derived(live.meta.eveningPrefs?.startHour ?? 17);
-  const evening = $derived(isEvening(app.nowMin, eveningHour));
+  const evening = $derived(inEvening(app.nowMin, times));
   const tucked = $derived(dayClosed || evening);
   let peek = $state(false);
   $effect(() => { if (!tucked) peek = false; });
@@ -152,6 +156,8 @@
     {/if}
   </div>
 </section>
+
+{#if bedIn}<WindDown minutes={bedIn} closed={dayClosed} />{/if}
 
 <PerspectiveCard />
 

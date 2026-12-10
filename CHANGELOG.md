@@ -2,6 +2,14 @@
 
 All notable changes, newest first. The in-app What's new page shows the same notes.
 
+## 0.4.0 (2026-12-10): Your day, your times
+
+- Settings → Your day: morning start, evening start and optional bedtime, as 30-minute lists (no iPad time boxes). Older saved evening hours carry over.
+- Greeting follows her times; evening mode runs from evening until the next morning; Day Reset after midnight closes the previous day.
+- Bedtime wind-down card on Today in the 45 minutes before bedtime (works across midnight).
+- Daily journal prompt on Day Reset.
+- Focus timer (Tools) with a soft chime made on the device; keeps time while she switches screens.
+
 ## 0.3.0 (2026-12-10): Planning helpers
 
 - Repeating tasks (daily, school days, weekly, monthly): ticking moves the task to its next date; a late tick never leaves it overdue.

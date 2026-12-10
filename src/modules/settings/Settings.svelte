@@ -8,6 +8,12 @@
   import { app, toast } from '../../app/state.svelte.js';
   import { newId } from '../../data/repo.js';
   import Backup from './Backup.svelte';
+  import { dayTimes, halfHours } from '../care/daytimes.js';
+  const times = $derived(dayTimes(live.meta));
+  async function setTimes(patch) {
+    await setMeta('dayTimes', { ...times, ...patch });
+    toast('Your day times are saved.');
+  }
   import { DEFAULT_MINDFUL_PREFS, nudgePrefs } from '../mindful/mindful.js';
   import { DEFAULT_ALERT_PREFS } from '../../awareness/engine.js';
   import { clearAlertResponses } from '../../data/repo.js';
@@ -267,14 +273,28 @@
 </section>
 
 <section class="card">
-  <h2>Evening mode</h2>
-  <p class="small muted">After this time, the briefing and bell schedule fold away under "Work stuff, done for today", and the Today page shows ideas for the evening instead.</p>
-  <label>Starts at
-    <select value={live.meta.eveningPrefs?.startHour ?? 17} onchange={async (e) => { await setMeta('eveningPrefs', { startHour: Number(e.target.value) }); toast('Evening mode updated.'); }}>
-      <option value={0}>Off</option>
-      {#each [15, 16, 17, 18, 19, 20] as h}<option value={h}>{hourLabel(h)}</option>{/each}
-    </select>
-  </label>
+  <h2>Your day</h2>
+  <p class="small muted">The greeting follows these times. From your evening time until the next morning, the briefing and bell schedule fold away and Today shows evening ideas instead. Closing the day after midnight still counts for the day before.</p>
+  <div class="form-row">
+    <label>Morning starts
+      <select value={times.morning} onchange={(e) => setTimes({ morning: e.target.value })}>
+        {#each halfHours(240, 660) as [v, l]}<option value={v}>{l}</option>{/each}
+      </select>
+    </label>
+    <label>Evening starts
+      <select value={times.evening} onchange={(e) => setTimes({ evening: e.target.value })}>
+        <option value="">Off (no evening mode)</option>
+        {#each halfHours(840, 1260) as [v, l]}<option value={v}>{l}</option>{/each}
+      </select>
+    </label>
+    <label>Bedtime (optional)
+      <select value={times.bedtime} onchange={(e) => setTimes({ bedtime: e.target.value })}>
+        <option value="">Not set</option>
+        {#each halfHours(1200, 1530) as [v, l]}<option value={v}>{l}</option>{/each}
+      </select>
+    </label>
+  </div>
+  <p class="small muted">With a bedtime set, a quiet wind-down card shows on Today in the 45 minutes before it.</p>
 </section>
 
 <section class="card">

@@ -65,3 +65,8 @@ The current version is in `package.json`. Every release:
 - Calendar → Import a calendar (.ics) reads files exported from Google, Apple or Outlook. Events are matched by UID so importing again makes no copies; past events are skipped and deleted ones aren't brought back. Common repeating rules are expanded six months ahead.
 - Export writes a standard .ics file (times in UTC). On iPhone and iPad, opening a single-event file offers "Add to Calendar".
 - US holidays come from offline rules in `src/data/holidays.js`. Holidays that follow lunar calendars are left out rather than guessed.
+
+## Day times and care
+
+- Settings → Your day sets morning start, evening start and an optional bedtime (`src/modules/care/daytimes.js`). Evening mode runs until the next morning; Day Reset after midnight belongs to the previous day.
+- The focus timer stores its end time in localStorage, so it keeps counting across screens. Its chime is generated with the Web Audio API (no sound files).

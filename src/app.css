@@ -710,3 +710,14 @@ p.center { text-align: center; }
 .holiday-note { margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); font-weight: 600; font-size: 0.92rem; }
 .holiday-note.observance { font-weight: 500; color: var(--muted); }
 .import-list { margin: 0; padding-left: 20px; }
+
+/* Care: wind-down, focus timer, journal prompt */
+.wind-down { display: flex; align-items: center; gap: 18px; }
+.wind-down h2 { margin: 0 0 4px; font-size: 1.15rem; }
+.wind-down p { margin: 0 0 6px; }
+.wind-down .breath { flex: none; width: 120px; }
+.focus { display: flex; flex-direction: column; gap: 14px; align-items: stretch; text-align: center; max-width: 520px; }
+.focus-clock { font-size: 4.5rem; font-weight: 700; font-variant-numeric: tabular-nums; margin: 6px 0; color: var(--accent); }
+.focus-label { font-weight: 650; margin: 0; }
+.focus-done { font-weight: 600; margin: 0; }
+.journal-prompt { margin: 0 0 8px; font-style: italic; }

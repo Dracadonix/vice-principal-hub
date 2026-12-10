@@ -462,7 +462,7 @@ test('after 5 PM work tucks away and evening ideas appear', async ({ page }) => 
   await page.screenshot({ path: 'test-results/now/evening.png', fullPage: false });
   // Turn it off in Settings
   await page.goto('/#/settings');
-  await page.getByLabel('Starts at').selectOption('0');
+  await page.getByLabel('Evening starts').selectOption('');
   await page.goto('/#/dashboard');
   await expect(page.locator('.evening')).toHaveCount(0);
   await expect(page.locator('.tuck')).not.toHaveClass(/tucked/);
@@ -739,4 +739,39 @@ test('planning: repeating task, next up, countdown, holidays and calendar files'
   await page.getByLabel('Show holidays').uncheck();
   await page.goto('/#/calendar');
   await expect(page.locator('.holiday-note')).toHaveCount(0);
+});
+
+test('care: day times, wind-down after midnight, journal prompt and focus timer', async ({ page }) => {
+  await open(page, '/#/settings');
+  await page.getByLabel('Morning starts').selectOption('06:30');
+  await page.getByLabel('Bedtime (optional)').selectOption('00:30');
+  await expect(page.getByText('Your day times are saved.').first()).toBeVisible();
+  // Just after midnight: still evening, the wind-down card shows, and closing counts for the day before
+  await page.clock.setFixedTime(new Date('2026-12-11T00:05:00-08:00'));
+  await page.goto('/#/dashboard');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: /Good evening/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Time to wind down' })).toBeVisible();
+  await expect(page.locator('.wind-down')).toContainText('Bedtime in 25 min');
+  await page.locator('.wind-down').getByRole('button', { name: 'Close the day' }).click();
+  await expect(page.getByText('Thursday, December 10. A few minutes')).toBeVisible();
+  await expect(page.locator('.journal-prompt')).toContainText('?');
+  const p1 = await page.locator('.journal-prompt').innerText();
+  await page.getByRole('button', { name: 'Another one' }).click();
+  await expect(page.locator('.journal-prompt')).not.toHaveText(p1);
+  // Focus timer
+  await page.clock.install({ time: new Date('2026-12-11T09:00:00-08:00') });
+  await page.goto('/#/focus');
+  await page.reload();
+  await page.getByRole('radio', { name: '10 min' }).click();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.clock.runFor(61_000);
+  await expect(page.getByRole('timer')).toHaveText('8:59');
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.goto('/#/tools');
+  await page.goto('/#/focus');
+  await expect(page.getByRole('timer')).toHaveText('8:59'); // kept while away
+  await page.getByRole('button', { name: 'Resume' }).click();
+  await page.clock.runFor(540_000);
+  await expect(page.getByText("Time's up.")).toBeVisible();
 });

@@ -21,6 +21,7 @@ import Meetings from '../modules/meetings/Meetings.svelte';
 import Summary from '../modules/summary/Summary.svelte';
 import Coverage from '../modules/coverage/Coverage.svelte';
 import Duties from '../modules/duties/Duties.svelte';
+import Focus from '../modules/care/Focus.svelte';
 import WhatsNew from '../modules/whatsnew/WhatsNew.svelte';
 
 export const ROUTES = [
@@ -37,6 +38,7 @@ export const ROUTES = [
   { path: 'settings', label: 'Settings', icon: 'settings', component: Settings },
   { path: 'whats-new', label: "What's new", icon: 'gift', component: WhatsNew },
   // Tools
+  { path: 'focus', tool: true, label: 'Focus timer', icon: 'clock', blurb: 'One thing, for a set time, with a soft chime at the end.', component: Focus },
   { path: 'summary', tool: true, label: 'Weekly summary', icon: 'chart', blurb: 'The week at a glance for each campus: work done, what is open, what is next.', component: Summary },
   { path: 'templates', tool: true, label: 'Email templates', icon: 'mail', blurb: 'Fill-in-the-blank emails for families, teachers and staff. Copy or open in Mail.', component: Templates },
   { path: 'shout-outs', tool: true, label: 'Shout-outs', icon: 'star', blurb: 'Notice and celebrate good things. Make a card to print or hand over.', component: ShoutOuts },
