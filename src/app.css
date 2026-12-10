@@ -570,3 +570,23 @@ label.check { display: flex; align-items: center; gap: 8px; flex-direction: row;
 .work-toggle { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 14px; padding: 14px 18px; border-radius: var(--radius); border: 1px dashed var(--line); background: var(--surface); font: inherit; color: var(--muted); cursor: pointer; }
 .work-toggle .check { width: 26px; height: 26px; border-radius: 999px; background: #3f8f5b; color: white; display: grid; place-items: center; font-weight: 700; }
 .work-toggle span.push { margin-left: auto; }
+/* Staff, coverage, duties */
+.staff-card { padding: 12px 18px; }
+.staff-add { align-items: flex-end; margin-top: 10px; }
+.staff-list li { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.staff-list li span:first-child { flex: 1; }
+.section-h { font-size: 1.1rem; margin: 18px 0 8px; }
+.fair-list li { display: grid; grid-template-columns: 160px 1fr 30px; gap: 10px; align-items: center; padding: 4px 0; }
+.fair-list .bar { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.fair-list .bar span { display: block; height: 100%; background: var(--accent); }
+.duty-table-wrap { overflow-x: auto; }
+.duty-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.duty-table th, .duty-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.duty-table tbody th { font-weight: 500; min-width: 170px; }
+.duty-table .today { background: var(--accent-soft); }
+.rot-list { margin: 8px 0 0; padding-left: 22px; }
+.event-assign { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.assign-form { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--surface-2); display: grid; gap: 8px; }
+@media (max-width: 640px) { .event-assign { grid-template-columns: 1fr; } .fair-list li { grid-template-columns: 110px 1fr 24px; } }
+.evening-closed { margin: -4px 0 6px; color: #f6d58e; font-weight: 600; }
+.evening-pri { background: rgba(255,255,255,0.09); border-radius: 12px; padding: 10px 14px; display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; }

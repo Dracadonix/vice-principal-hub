@@ -6,6 +6,8 @@ const NOW = new Date('2026-12-10T09:05:00-08:00');
 // The once-per-launch disclaimer is tested on its own; skip it elsewhere.
 test.beforeEach(async ({ page }, info) => {
   if (!info.title.includes('disclaimer')) await page.addInitScript(() => sessionStorage.setItem('apa.disclaimerSeen', '1'));
+  // Keep nudges out of the way except in the tests about them.
+  if (!/mindful|nudge/.test(info.title)) await page.addInitScript(() => localStorage.setItem('apa.nudges', JSON.stringify({ lastAt: 4102444800000 })));
 });
 
 async function open(page, path = '/') {
@@ -291,9 +293,10 @@ test('closing the day gently tucks away the briefing and bells', async ({ page }
   await page.getByLabel('Thoughts from today').fill('Long day, good kids.');
   await page.getByRole('button', { name: 'Priority for tomorrow: Order library books' }).click();
   await page.getByRole('button', { name: 'Close the day' }).click();
-  await expect(page.getByRole('heading', { name: 'You closed out today' })).toBeVisible();
-  await expect(page.locator('.day-closed')).toContainText('Order library books');
+  await expect(page.locator('.evening-closed')).toContainText('You closed out today');
+  await expect(page.locator('.evening')).toContainText('Order library books');
   await expect(page.locator('.tuck')).toHaveClass(/tucked/);
+  await expect(page.getByRole('heading', { name: 'Your evening' })).toBeVisible(); // straight into the evening, even at 3:30
   await expect(page.getByRole('heading', { name: 'Daily briefing' })).not.toBeInViewport();
   await expect(page.locator('.pinned-note')).toBeVisible();
   await expect(page.locator('.perspective-card')).toBeVisible();
@@ -310,7 +313,6 @@ test('closing the day gently tucks away the briefing and bells', async ({ page }
 
 test('restorative check-in walks through the steps and saves a summary without names', async ({ page }) => {
   await open(page, '/#/check-in');
-  await page.getByRole('button', { name: 'Done', exact: true }).click();
   await page.getByRole('button', { name: "Let's start" }).click();
   await page.getByRole('button', { name: /Balloon breaths/ }).click();
   await expect(page.getByText(/filling a big balloon/)).toBeVisible();
@@ -346,7 +348,6 @@ test('restorative check-in walks through the steps and saves a summary without n
 test('phone navigation fits every section', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 760 });
   await open(page);
-  await page.getByRole('button', { name: 'Done', exact: true }).click();
   for (const name of ['Today', 'Circle Back', 'Calendar', 'Check-In']) {
     await expect(page.getByRole('navigation').getByRole('link', { name })).toBeInViewport();
   }
@@ -362,7 +363,6 @@ test('phone navigation fits every section', async ({ page }) => {
 
 test('tools: shout-outs and drill runbooks', async ({ page }) => {
   await open(page, '/#/tools');
-  await page.getByRole('button', { name: 'Done', exact: true }).click();
   await page.getByRole('button', { name: /Shout-outs/ }).click();
   await page.getByRole('button', { name: '+ New shout-out' }).click();
   await page.getByLabel('For').fill('Ms. Rivera');
@@ -462,4 +462,38 @@ test('after 5 PM work tucks away and evening ideas appear', async ({ page }) => 
   await page.goto('/#/dashboard');
   await expect(page.locator('.evening')).toHaveCount(0);
   await expect(page.locator('.tuck')).not.toHaveClass(/tucked/);
+});
+
+test('tools: staff, coverage and duty rotations', async ({ page }) => {
+  await open(page, '/#/coverage');
+  await page.getByRole('button', { name: /Edit staff list/ }).click();
+  for (const n of ['Ms. Rivera', 'Mr. Chen', 'Mrs. Patel']) {
+    await page.getByLabel('Name').fill(n);
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(page.locator('.staff-list')).toContainText(n);
+  }
+  await page.getByRole('button', { name: '+ Log an absence' }).click();
+  await page.getByLabel('Who is out').selectOption({ label: 'Mr. Chen' });
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.locator('.task-list')).toContainText('Mr. Chen is out');
+  await expect(page.locator('.task-list')).toContainText('Needs coverage');
+  await page.goto('/#/dashboard');
+  await expect(page.locator('.briefing')).toContainText('Coverage needed: Mr. Chen is out today');
+  await page.goto('/#/coverage');
+  await page.getByRole('button', { name: /Mr. Chen is out/ }).click();
+  await page.getByLabel('Covered by All day').selectOption({ label: 'Mrs. Patel (0 recent)' });
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.locator('.task-list')).toContainText('All day: Mrs. Patel');
+  await expect(page.locator('.fair-list')).toContainText('Mrs. Patel');
+
+  await page.goto('/#/duties');
+  await page.getByRole('button', { name: '+ New duty' }).click();
+  await page.getByRole('textbox', { name: 'Duty', exact: true }).fill('Morning drop-off');
+  await page.getByRole('group', { name: 'Days' }).getByRole('button', { name: 'Wed' }).click(); // turn Wednesday off
+  await page.locator('.steps-edit').getByRole('button', { name: 'Ms. Rivera' }).click();
+  await page.locator('.steps-edit').getByRole('button', { name: 'Mr. Chen' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  const row = page.locator('.duty-table tbody tr').first();
+  await expect(row).toContainText('Morning drop-off');
+  await expect(row.locator('td')).toHaveText(['Ms. Rivera', 'Ms. Rivera', '', 'Ms. Rivera', 'Ms. Rivera']);
 });

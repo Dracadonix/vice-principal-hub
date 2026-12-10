@@ -147,6 +147,19 @@ export function evaluate(data, now, prefs = {}) {
     }
   }
 
+  // ---- Absences that still need coverage (today and tomorrow) ----
+  if (p.categories.schedule) {
+    const staffName = (id) => (data.staff || []).find((x) => x.id === id)?.name || 'A staff member';
+    for (const a of data.absences || []) {
+      if (a.date !== today && a.date !== tomorrow) continue;
+      const open = !(a.sub && a.sub.trim()) && (!(a.slots || []).length || a.slots.some((x) => !x.coveredBy));
+      if (!open) continue;
+      add({ key: `coverage:${a.id}`, rule: 'coverage-needed', category: 'schedule', group: a.date === today ? 'needsAttention' : 'lookingAhead', severity: a.date === today ? 3 : 2,
+        title: `Coverage needed: ${staffName(a.staffId)} is out${a.date === today ? ' today' : ' tomorrow'}`, date: a.date, campus: a.campus, ref: { type: 'absence', id: a.id },
+        fingerprint: fp(a.date, a.sub, JSON.stringify(a.slots || [])) });
+    }
+  }
+
   // ---- Backups ----
   if (p.categories.backup) {
     const records = tasks.length + commitments.length + (data.walkthroughs || []).length;

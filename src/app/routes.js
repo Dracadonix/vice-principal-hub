@@ -13,6 +13,8 @@ import Wins from '../modules/wins/Wins.svelte';
 import Tools from '../modules/tools/Tools.svelte';
 import ShoutOuts from '../modules/shoutouts/ShoutOuts.svelte';
 import Runbooks from '../modules/runbooks/Runbooks.svelte';
+import Coverage from '../modules/coverage/Coverage.svelte';
+import Duties from '../modules/duties/Duties.svelte';
 
 export const ROUTES = [
   { path: 'dashboard', phone: true, label: 'Today', icon: 'today', component: Dashboard },
@@ -27,6 +29,8 @@ export const ROUTES = [
   { path: 'settings', label: 'Settings', icon: 'settings', component: Settings },
   // Tools
   { path: 'shout-outs', tool: true, label: 'Shout-outs', icon: 'star', blurb: 'Notice and celebrate good things. Make a card to print or hand over.', component: ShoutOuts },
+  { path: 'coverage', tool: true, label: 'Absences and coverage', icon: 'users', blurb: 'Who is out, who is covering, and a fair way to spread coverage.', component: Coverage },
+  { path: 'duties', tool: true, label: 'Duties and assignments', icon: 'rotate', blurb: 'Duty rotations that fill themselves in, and roles for events.', component: Duties },
   { path: 'runbooks', tool: true, label: 'Drill runbooks', icon: 'shield', blurb: 'Your checklists for drills, with a timer and a log of each drill.', component: Runbooks },
 ];
 

@@ -10,7 +10,7 @@
   let { alert } = $props();
   let open = $state(false);
 
-  const ROUTES = { task: 'tasks', commitment: 'calendar', special: 'calendar', walkthrough: 'walkthroughs', reset: 'reset', settings: 'settings' };
+  const ROUTES = { task: 'tasks', commitment: 'calendar', special: 'calendar', walkthrough: 'walkthroughs', reset: 'reset', settings: 'settings', absence: 'coverage' };
 
   function openRecord() {
     if (!alert.ref) return;

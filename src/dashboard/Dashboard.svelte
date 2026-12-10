@@ -150,21 +150,9 @@
   </section>
 {/if}
 
-{#if dayClosed}
-  <section class="card day-closed" aria-labelledby="closed-h">
-    <h2 id="closed-h" class="with-icon"><Icon name="moon" /> You closed out today</h2>
-    <p class="muted">The rest can wait. Go be a person for a while.</p>
-    {#if tomorrowPriorities.length}
-      <p class="small"><strong>Tomorrow's priorities</strong></p>
-      <ol>{#each tomorrowPriorities as t}<li>{t.title}</li>{/each}</ol>
-    {/if}
-    <div class="row wrap center">
-      <button class="link" onclick={() => go('reset')}>Open the reset</button>
-    </div>
-  </section>
-{/if}
 
-{#if evening}<EveningCard />{/if}
+
+{#if tucked}<EveningCard closed={dayClosed} priorities={tomorrowPriorities} />{/if}
 
 {#if tucked}
   <button class="work-toggle" aria-expanded={peek} onclick={() => (peek = !peek)}>
