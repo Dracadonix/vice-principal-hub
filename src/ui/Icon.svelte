@@ -32,6 +32,8 @@
     <circle cx="12" cy="12" r="9" /><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01" />
   {:else if name === 'moon'}
     <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
+  {:else if name === 'more'}
+    <circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" />
   {:else if name === 'chevron'}
     <path d="M6 9l6 6 6-6" />
   {:else if name === 'plus'}

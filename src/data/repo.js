@@ -205,3 +205,15 @@ export async function reopenDay(date) {
   const rec = await db.dayResets.get(date);
   if (rec) { delete rec.closedAt; await db.dayResets.put(rec); }
 }
+
+// ---- Restorative Check-In ----
+/** Save a check-in summary. Never stores student names. */
+export async function saveCheckIn(c) {
+  checkCampus(c);
+  if (!c.date) throw new Error('A check-in needs a date.');
+  const { studentName, name, ...rest } = c; // belt and braces: names are never kept
+  const rec = stamp(rest, c.id ? await db.checkIns.get(c.id) : null);
+  await db.checkIns.put(rec);
+  return rec;
+}
+export async function deleteCheckIn(id) { await db.checkIns.delete(id); }

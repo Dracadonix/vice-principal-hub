@@ -302,3 +302,55 @@ test('closing the day gently tucks away the briefing and bells', async ({ page }
   await expect(page.locator('.tuck')).not.toHaveClass(/tucked/);
   await expect(page.getByRole('heading', { name: 'Daily briefing' })).toBeVisible();
 });
+
+test('restorative check-in walks through the steps and saves a summary without names', async ({ page }) => {
+  await open(page, '/#/check-in');
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.getByRole('button', { name: "Let's start" }).click();
+  await page.getByRole('button', { name: /Balloon breaths/ }).click();
+  await expect(page.getByText(/filling a big balloon/)).toBeVisible();
+  await page.getByRole('button', { name: '1 min' }).click();
+  await expect(page.getByRole('timer')).toHaveText('1:00');
+  await page.clock.runFor(3000);
+  await expect(page.getByRole('timer')).toHaveText('0:57');
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.getByRole('textbox', { name: 'What happened' }).fill('Argued over the swing at recess.');
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.getByRole('button', { name: /Frustrated/ }).click();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.getByRole('button', { name: /Sad/ }).click();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.getByRole('button', { name: 'Take turns or share' }).click();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.getByRole('button', { name: /Get a drink of water/ }).click();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  const summary = page.locator('dl.summary');
+  await expect(summary).toContainText('Argued over the swing');
+  await expect(summary).toContainText('Frustrated');
+  await expect(summary).toContainText('Take turns or share');
+  await page.getByRole('button', { name: 'Save summary' }).click();
+  await expect(page.getByRole('button', { name: "Let's start" })).toBeVisible();
+  await page.getByRole('button', { name: /Show saved summaries \(1\)/ }).click();
+  await expect(page.locator('.saved-checkins')).toContainText('Argued over the swing');
+  const rec = await page.evaluate(() => new Promise((res) => { const r = indexedDB.open('vice-principal-hub'); r.onsuccess = () => { const q = r.result.transaction('checkIns').objectStore('checkIns').getAll(); q.onsuccess = () => res(q.result); }; }));
+  expect(rec).toHaveLength(1);
+  expect(Object.keys(rec[0])).not.toContain('studentName');
+  expect(rec[0].campus).toBe('cottonwood');
+});
+
+test('phone navigation fits every section', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 760 });
+  await open(page);
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  for (const name of ['Today', 'Circle Back', 'Calendar', 'Check-In']) {
+    await expect(page.getByRole('navigation').getByRole('link', { name })).toBeInViewport();
+  }
+  await page.getByRole('button', { name: 'More' }).click();
+  for (const name of ['Walkthroughs', 'Day Reset', 'Perspective', 'Settings']) {
+    await expect(page.getByRole('menuitem', { name })).toBeInViewport();
+  }
+  await page.screenshot({ path: 'test-results/now/phone-nav.png' });
+  await page.getByRole('menuitem', { name: 'Day Reset' }).click();
+  await expect(page.getByRole('heading', { name: 'End-of-Day Reset' })).toBeVisible();
+  await expect(page.getByRole('menu')).toHaveCount(0);
+});

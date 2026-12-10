@@ -22,6 +22,7 @@
   let current = $state(resolveRoute(location.hash));
 
   let topbarH = $state(72);
+  let moreOpen = $state(false);
 
   onMount(() => {
     const onHash = () => {
@@ -94,12 +95,24 @@
 
   <nav class="nav" aria-label="Main">
     {#each ROUTES as r}
-      <a href="#/{r.path}" class:active={current.route.path === r.path} aria-current={current.route.path === r.path ? 'page' : undefined}>
+      <a href="#/{r.path}" class:secondary={!r.phone} onclick={() => (moreOpen = false)} class:active={current.route.path === r.path} aria-current={current.route.path === r.path ? 'page' : undefined}>
         <span class="nav-icon"><Icon name={r.icon} size={22} /></span>
         <span class="nav-label">{r.label}</span>
       </a>
     {/each}
+    <button class="nav-more" class:active={!current.route.phone} aria-expanded={moreOpen} aria-controls="more-sheet" onclick={() => (moreOpen = !moreOpen)}>
+      <span class="nav-icon"><Icon name="more" size={22} /></span>
+      <span class="nav-label">More</span>
+    </button>
   </nav>
+  {#if moreOpen}
+    <div class="more-backdrop" onclick={() => (moreOpen = false)} aria-hidden="true"></div>
+    <div class="more-sheet" id="more-sheet" role="menu" aria-label="More sections">
+      {#each ROUTES.filter((r) => !r.phone) as r}
+        <a role="menuitem" href="#/{r.path}" class:active={current.route.path === r.path} onclick={() => (moreOpen = false)}><Icon name={r.icon} size={22} /> {r.label}</a>
+      {/each}
+    </div>
+  {/if}
 
   <main class="main">
     {#if failed}
