@@ -2,8 +2,8 @@
   import { liveQuery } from 'dexie';
   import { db } from '../../data/db.js';
   import { filterByView } from '../../data/campus.js';
-  import { saveTask, saveDayReset, closeDay, reopenDay, saveIn } from '../../data/repo.js';
-  import { formatLongDate } from '../../data/dates.js';
+  import { saveTask, saveDayReset, closeDay, reopenDay, saveIn, completeTask } from '../../data/repo.js';
+  import { formatLongDate, formatShortDate } from '../../data/dates.js';
   import { app, toast, go } from '../../app/state.svelte.js';
   import CampusBadge from '../../ui/CampusBadge.svelte';
   import Icon from '../../ui/Icon.svelte';
@@ -45,7 +45,10 @@
     toast('Day closed. Rest well.');
     go('dashboard');
   }
-  async function markDone(t) { await saveTask({ ...t, status: 'done' }); toast(`Marked "${t.title}" done.`); }
+  async function markDone(t) {
+    const r = await completeTask($state.snapshot(t), app.today);
+    toast(r.repeated ? `Done. "${t.title}" is next due ${formatShortDate(r.task.dueDate)}.` : `Marked "${t.title}" done.`);
+  }
   const label = (t) => (t.dueDate && t.dueDate < app.today ? 'overdue' : t.dueDate === app.today ? 'due today' : t.status === 'waiting' ? `waiting${t.waitingOn ? ` on ${t.waitingOn}` : ''}` : '');
 </script>
 

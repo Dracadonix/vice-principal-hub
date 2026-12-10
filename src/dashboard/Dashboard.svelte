@@ -17,6 +17,8 @@
   import { isEvening } from '../modules/evening/ideas.js';
   import { GRACE_QUOTES } from './graceQuotes.js';
   import PerspectiveCard from '../modules/perspective/PerspectiveCard.svelte';
+  import { nextUp, countdowns } from '../modules/planning/nextup.js';
+  import { filterByView } from '../data/campus.js';
 
   let { pattern, overrides } = $props();
 
@@ -80,6 +82,11 @@
   // Wins jar: on busy or hard days, bring back a past win.
   const busy = $derived(isBusyDay(briefing));
   const rememberWin = $derived(busy ? winForToday(live.wins, app.today) : null);
+
+  // Next up and countdowns (read-only)
+  const viewCommitments = $derived(filterByView(app.view || 'both', live.commitments));
+  const next = $derived(nextUp({ commitments: viewCommitments, tasks: filterByView(app.view || 'both', live.tasks) }, app.today, app.nowMin));
+  const counts = $derived(countdowns(live.commitments, app.today));
 
   // A different reminder each time the app opens.
   const grace = GRACE_QUOTES[Math.floor(Math.random() * GRACE_QUOTES.length)];
@@ -147,6 +154,34 @@
 </section>
 
 <PerspectiveCard />
+
+{#if (next && !tucked) || counts.length}
+  <div class="glance">
+    {#if next && !tucked}
+      <section class="card next-up" aria-labelledby="next-h">
+        <h2 id="next-h" class="glance-title"><Icon name="clock" size={16} /> Next up</h2>
+        <button class="next-main" onclick={() => (next.kind === 'task' ? go('tasks', next.item.id) : go('calendar', next.item.id))}>
+          <span class="next-title">{next.title}</span>
+          <span class="next-when">
+            {#if next.date}{formatShortDate(next.date)}{next.start ? ` · ${formatTime(next.start)}` : ''} · {next.when}
+            {:else if next.start}{formatTime(next.start)} · <strong>{next.when}</strong>
+            {:else}{next.when}{/if}
+          </span>
+        </button>
+      </section>
+    {/if}
+    {#if counts.length}
+      <section class="card countdowns" aria-labelledby="count-h">
+        <h2 id="count-h" class="glance-title"><Icon name="calendar" size={16} /> Counting down</h2>
+        <ul>
+          {#each counts as c (c.item.id)}
+            <li><button class="link" onclick={() => go('calendar', c.item.id)}>{c.title}</button><span class="count-days">{c.text}</span></li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+  </div>
+{/if}
 
 {#if rememberWin}
   <section class="card win-remember" aria-label="From your wins jar">

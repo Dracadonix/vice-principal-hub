@@ -9,6 +9,7 @@ import { bookingConflicts } from '../modules/resources/booking.js';
 import { addDays, toMinutes, weekdayKey } from '../data/dates.js';
 import { visibleIn, campusForDate } from '../data/campus.js';
 import { daySchedule, SPECIAL_TYPES } from '../data/schedule.js';
+import { holidaysOn } from '../data/holidays.js';
 
 export const DEFAULT_ALERT_PREFS = {
   commitmentLeadMin: 30,   // "starts soon" warning
@@ -116,6 +117,12 @@ export function evaluate(data, now, prefs = {}) {
     }
     if ((data.overrides || []).some((o) => o.date === tomorrow)) {
       add({ key: `override:${tomorrow}`, rule: 'override-tomorrow', category: 'schedule', group: 'lookingAhead', severity: 2, title: 'Tomorrow has a one-day campus change', date: tomorrow, fingerprint: fp(tomorrowCampus) });
+    }
+    // Public holiday tomorrow (school calendars can differ, so it's a heads-up only)
+    if (data.holidays !== false) {
+      for (const h of holidaysOn(tomorrow).filter((x) => x.kind === 'holiday')) {
+        add({ key: `holiday:${tomorrow}:${h.name}`, rule: 'holiday-tomorrow', category: 'schedule', group: 'lookingAhead', severity: 2, title: `Tomorrow: ${h.name}`, detail: 'Public holiday. Check your school calendar.', date: tomorrow, fingerprint: fp(h.name) });
+      }
     }
     for (const d of data.specialDays || []) {
       const label = `${SPECIAL_TYPES[d.type] || 'Special day'}${d.title ? `: ${d.title}` : ''}`;
