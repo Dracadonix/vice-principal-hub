@@ -15,6 +15,7 @@ import ShoutOuts from '../modules/shoutouts/ShoutOuts.svelte';
 import Runbooks from '../modules/runbooks/Runbooks.svelte';
 import Templates from '../modules/templates/Templates.svelte';
 import Resources from '../modules/resources/Resources.svelte';
+import Randomizer from '../modules/randomizer/Randomizer.svelte';
 import Coverage from '../modules/coverage/Coverage.svelte';
 import Duties from '../modules/duties/Duties.svelte';
 
@@ -35,6 +36,7 @@ export const ROUTES = [
   { path: 'coverage', tool: true, label: 'Absences and coverage', icon: 'users', blurb: 'Who is out, who is covering, and a fair way to spread coverage.', component: Coverage },
   { path: 'duties', tool: true, label: 'Duties and assignments', icon: 'rotate', blurb: 'Duty rotations that fill themselves in, and roles for events.', component: Duties },
   { path: 'rooms', tool: true, label: 'Rooms, testing and carts', icon: 'door', blurb: 'Book rooms, testing spaces and Chromebook carts, and catch double-bookings.', component: Resources },
+  { path: 'groups', tool: true, label: 'Groups, seating and buddies', icon: 'shuffle', blurb: 'Random groups, seating charts and peer buddies, with keep-apart pairs.', component: Randomizer },
   { path: 'runbooks', tool: true, label: 'Drill runbooks', icon: 'shield', blurb: 'Your checklists for drills, with a timer and a log of each drill.', component: Runbooks },
 ];
 

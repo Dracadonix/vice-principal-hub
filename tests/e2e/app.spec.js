@@ -550,3 +550,26 @@ test('tools: rooms and carts catch double-bookings', async ({ page }) => {
   await page.goto('/#/dashboard');
   await expect(page.locator('.briefing')).toContainText('Cart A is double-booked today');
 });
+
+test('tools: groups, seating and buddies', async ({ page }) => {
+  await open(page, '/#/groups');
+  await page.getByLabel(/Names, one per line/).fill('Ava\nBen\nCam\nDee\nEli\nFay\nGus');
+  await page.getByLabel(/Keep apart/).fill('Ava & Ben');
+  await page.getByRole('button', { name: 'Shuffle', exact: true }).click();
+  await expect(page.locator('.group-box')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Seating chart' }).click();
+  await page.getByLabel('Rows').fill('2');
+  await page.getByLabel('Seats per row').fill('4');
+  await page.getByRole('button', { name: 'Shuffle', exact: true }).click();
+  await expect(page.locator('.seat')).toHaveCount(8);
+  await expect(page.locator('.seat.empty')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Peer buddies' }).click();
+  page.once('dialog', (d) => d.accept('Room 12'));
+  await page.getByRole('button', { name: 'Save this list' }).click();
+  await page.getByRole('button', { name: 'Shuffle', exact: true }).click();
+  await expect(page.locator('.group-box')).toHaveCount(3);
+  await page.getByRole('button', { name: /Remember these buddies/ }).click();
+  await page.reload();
+  await page.getByLabel('Saved list').selectOption({ label: 'Room 12 (7)' });
+  await expect(page.getByLabel(/Names, one per line/)).toHaveValue(/Ava\nBen/);
+});
