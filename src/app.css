@@ -336,3 +336,19 @@ blockquote { font-family: var(--serif); font-size: 1.2rem; line-height: 1.5; mar
 .track-name { display: inline-flex; align-items: center; gap: 4px; }
 .chev { display: inline-flex; transition: transform 0.2s ease; transform: rotate(-90deg); }
 .chev.open { transform: rotate(0deg); }
+
+.next-transition { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 12px 14px; margin: 4px 0 12px; border-radius: 14px; background: var(--accent-soft); }
+.nt-label { font-weight: 700; color: var(--accent); }
+.nt-time { font-family: var(--serif); font-size: 1.35rem; font-weight: 600; }
+.nt-away { color: var(--muted); font-size: 0.9rem; }
+.nt-items { list-style: none; padding: 0; margin: 2px 0 0; width: 100%; font-size: 0.9rem; }
+
+.periods li { align-items: center; gap: 8px; border-left: 4px solid transparent; }
+.periods .ptime { color: var(--muted); white-space: nowrap; }
+.periods li.past { opacity: 0.55; }
+.periods li.now { background: var(--accent); color: #fff; font-weight: 650; border-left-color: var(--accent-2); }
+.periods li.now .ptime { color: #fff; }
+.periods li.next { background: var(--accent-soft); border-left-color: var(--accent); }
+.now-tag, .next-tag { margin-left: 8px; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; vertical-align: middle; }
+.now-tag { background: rgba(255,255,255,0.22); }
+.next-tag { background: var(--accent); color: #fff; }

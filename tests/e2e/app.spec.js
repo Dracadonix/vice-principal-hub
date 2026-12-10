@@ -34,6 +34,12 @@ test('dashboard answers where she is and shows the briefing', async ({ page }) =
   await expect(page.locator('.track').first()).toContainText('Grades 1–2');
   await expect(page.locator('.track').first()).toContainText('Block 1');
   await expect(page.locator('.track')).toHaveCount(3);
+  await expect(page.locator('.next-transition')).toContainText('Next transition:');
+  await expect(page.locator('.next-transition')).toContainText('9:39 AM');
+  await page.locator('.track').first().click();
+  await expect(page.locator('.periods li.now')).toContainText('Block 1');
+  await expect(page.locator('.periods li.now')).toContainText('Now');
+  await page.screenshot({ path: 'test-results/screens/bell-highlight.png' });
 });
 
 test('Wednesday uses the early-release schedules', async ({ page }) => {

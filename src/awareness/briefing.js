@@ -105,3 +105,25 @@ export function schedulesFor(schedules, campus, dayKey) {
     .filter((s) => s.campus === campus && (!s.weekdays?.length || s.weekdays.includes(dayKey)))
     .sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || a.name.localeCompare(b.name));
 }
+
+/**
+ * The next bell change across all grade groups today.
+ * Returns { time, minutesAway, items: [{ group, label }] } or null.
+ */
+export function nextTransition(schedules, nowMin) {
+  const events = [];
+  for (const s of schedules || []) {
+    const group = s.name.replace(/\s*\(Wednesday\)$/, '');
+    s.periods.forEach((p, i) => {
+      const start = toMinutes(p.start), end = toMinutes(p.end);
+      if (start > nowMin) events.push({ t: start, group, label: `${p.name} starts` });
+      const nextStartsAtEnd = s.periods[i + 1] && toMinutes(s.periods[i + 1].start) === end;
+      if (end > nowMin && !nextStartsAtEnd) events.push({ t: end, group, label: i === s.periods.length - 1 ? 'Dismissal' : `${p.name} ends` });
+    });
+  }
+  if (!events.length) return null;
+  const t = Math.min(...events.map((e) => e.t));
+  const items = events.filter((e) => e.t === t).map(({ group, label }) => ({ group, label }));
+  const hh = String(Math.floor(t / 60)).padStart(2, '0'), mm = String(t % 60).padStart(2, '0');
+  return { time: `${hh}:${mm}`, minutesAway: t - nowMin, items };
+}

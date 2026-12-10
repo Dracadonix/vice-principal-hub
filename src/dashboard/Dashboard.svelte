@@ -4,7 +4,7 @@
   import { campusForDate, DAY_LABELS, VIEW_LABELS } from '../data/campus.js';
   import { addDays, formatTime, formatShortDate, formatLongDate, weekdayKey, toMinutes } from '../data/dates.js';
   import { setDayOverride, clearDayOverride } from '../data/repo.js';
-  import { buildBriefing, bellStatus, schedulesFor } from '../awareness/briefing.js';
+  import { buildBriefing, bellStatus, schedulesFor, nextTransition } from '../awareness/briefing.js';
   import { app, toast, go } from '../app/state.svelte.js';
   import CampusBadge from '../ui/CampusBadge.svelte';
   import Icon from '../ui/Icon.svelte';
@@ -41,6 +41,7 @@
   const shownSchedules = $derived(
     isToday && !isCampus(todayCampus) ? [] : schedulesFor($schedulesQ || [], bellCampus, shownDay)
   );
+  const transition = $derived(isToday && shownSchedules.length ? nextTransition(shownSchedules, app.nowMin) : null);
   const bells = $derived(shownSchedules.map((sch) => ({ sch, st: isToday ? bellStatus(sch, app.nowMin) : null })));
   // Grade groups are collapsible; open ones are remembered on this device.
   let openGroups = $state(JSON.parse(localStorage.getItem('apa.openBellGroups') || '[]'));
@@ -158,6 +159,20 @@
       <h2 id="bell-h" class="with-icon"><Icon name="clock" /> Bell schedule</h2>
       <span class="small muted">{isToday ? 'Today' : DAYS.find(([k]) => k === shownDay)?.[1]} · {bellCampus === 'cottonwood' ? 'Cottonwood' : 'Idyllwild'}</span>
     </div>
+    {#if isToday && shownSchedules.length}
+      <div class="next-transition" aria-live="polite">
+        <span class="nt-label">Next transition:</span>
+        {#if transition}
+          <span class="nt-time">{formatTime(transition.time)}</span>
+          <span class="nt-away">in {mins(transition.minutesAway)}</span>
+          <ul class="nt-items">
+            {#each transition.items as it}<li><strong>{it.group}</strong> · {it.label}</li>{/each}
+          </ul>
+        {:else}
+          <span class="nt-away">No more bells today</span>
+        {/if}
+      </div>
+    {/if}
     <div class="day-chips" role="group" aria-label="Show schedule for">
       {#each DAYS as [k, label]}
         <button class="chip" class:active={shownDay === k} aria-pressed={shownDay === k} onclick={() => { pickedDay = k === todayKey ? null : k; }}>
@@ -191,7 +206,10 @@
             {#if openGroups.includes(shortName(sch.name))}
               <ol class="periods">
                 {#each sch.periods as p}
-                  <li class:now={st?.current === p}><span>{p.name}</span><span class="muted">{formatTime(p.start)}–{formatTime(p.end)}</span></li>
+                  <li class:now={st?.current === p} class:next={!st?.current && st?.next === p} class:past={st && toMinutes(p.end) <= app.nowMin}>
+                    <span>{p.name}{#if st?.current === p}<span class="now-tag">Now · {mins(st.remaining)} left</span>{:else if !st?.current && st?.next === p}<span class="next-tag">Next</span>{/if}</span>
+                    <span class="ptime">{formatTime(p.start)}–{formatTime(p.end)}</span>
+                  </li>
                 {/each}
               </ol>
             {/if}
