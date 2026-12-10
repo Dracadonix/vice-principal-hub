@@ -229,3 +229,48 @@ for (const [name, size] of [['tablet-landscape', { width: 1180, height: 820 }], 
     await page.screenshot({ path: `test-results/screens/${name}-idyllwild.png`, fullPage: true });
   });
 }
+
+test('A Little Perspective cycles through one message per category', async ({ page }) => {
+  await open(page);
+  const card = page.locator('.perspective-card');
+  await expect(card.getByRole('tab')).toHaveCount(8);
+  const first = await card.locator('blockquote').innerText();
+  const cat1 = await card.locator('.persp-cat').innerText();
+  await card.getByRole('button', { name: 'Next message' }).click();
+  await expect(card.locator('blockquote')).not.toHaveText(first);
+  await expect(card.locator('.persp-cat')).not.toHaveText(cat1);
+  await expect(card.locator('.msg-reflect')).toBeVisible();
+  await card.getByRole('button', { name: 'Previous message' }).click();
+  await expect(card.locator('blockquote')).toHaveText(first);
+  await card.getByRole('button', { name: 'Previous message' }).click();
+  await expect(card.getByRole('tab').nth(7)).toHaveAttribute('aria-selected', 'true');
+});
+
+test('the sidebar stays in place while the page scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 700 });
+  await open(page);
+  const before = await page.locator('nav.nav').boundingBox();
+  await page.mouse.wheel(0, 1200);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+  const after = await page.locator('nav.nav').boundingBox();
+  expect(Math.round(after.y)).toBe(Math.round(before.y));
+  await expect(page.getByRole('link', { name: 'Settings' })).toBeInViewport();
+});
+
+test('a walkthrough creates a linked Circle Back task', async ({ page }) => {
+  await open(page, '/#/walkthroughs');
+  await page.getByRole('button', { name: '+ New walkthrough' }).click();
+  await page.getByLabel('Room (optional)').fill('14');
+  await page.getByRole('radiogroup', { name: 'Student engagement' }).getByRole('radio', { name: 'Strong' }).click();
+  await page.getByLabel('Follow-up opportunities').fill('Ask about the reading center rotation');
+  await page.getByRole('button', { name: 'Create follow-up task' }).click();
+  await expect(page.getByText('Linked tasks')).toBeVisible();
+  await page.getByRole('button', { name: /Follow up: walkthrough in Room 14/ }).click();
+  await expect(page).toHaveURL(/#\/tasks\//);
+  await expect(page.getByLabel('Description')).toHaveValue('Ask about the reading center rotation');
+  await page.getByRole('button', { name: 'Open walkthrough' }).click();
+  await expect(page.getByLabel('Room (optional)')).toHaveValue('14');
+  await page.reload();
+  await expect(page.getByLabel('Room (optional)')).toHaveValue('14');
+});

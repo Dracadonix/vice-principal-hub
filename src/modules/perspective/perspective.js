@@ -40,3 +40,33 @@ export async function toggleFavorite(id) {
   await setMeta(KEY, state);
   return state;
 }
+
+/**
+ * Today's set: one message from each category, stable for the whole day.
+ * Each pick avoids messages shown in the last 40 days of history.
+ */
+export async function dailySet(iso, messages = MESSAGES) {
+  const state = await loadPerspective();
+  const cats = [...new Set(messages.map((m) => m.category))];
+  const recent = new Set(state.history.filter((h) => h.date !== iso).slice(-40 * cats.length).map((h) => h.id));
+  const byId = Object.fromEntries(messages.map((m) => [m.id, m]));
+  const todays = state.history.filter((h) => h.date === iso).map((h) => byId[h.id]).filter(Boolean);
+  const out = [];
+  let changed = false;
+  for (const cat of cats) {
+    let pick = todays.find((m) => m.category === cat);
+    if (!pick) {
+      const inCat = messages.filter((m) => m.category === cat);
+      const fresh = inCat.filter((m) => !recent.has(m.id));
+      const list = fresh.length ? fresh : inCat;
+      pick = list[hashString(iso + cat) % list.length];
+      state.history.push({ id: pick.id, date: iso });
+      changed = true;
+    }
+    out.push(pick);
+  }
+  if (changed) { state.history = state.history.slice(-365 * cats.length); await setMeta(KEY, state); }
+  // Start on a different category each day so the first card varies.
+  const start = hashString(iso) % out.length;
+  return [...out.slice(start), ...out.slice(0, start)];
+}

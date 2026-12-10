@@ -21,6 +21,8 @@
 
   let current = $state(resolveRoute(location.hash));
 
+  let topbarH = $state(72);
+
   onMount(() => {
     const onHash = () => {
       current = resolveRoute(location.hash);
@@ -66,8 +68,8 @@
   });
 </script>
 
-<div class="shell">
-  <header class="topbar">
+<div class="shell" style="--topbar-h: {topbarH}px">
+  <header class="topbar" bind:offsetHeight={topbarH}>
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">AP</span>
       <div>

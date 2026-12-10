@@ -26,6 +26,12 @@
     <path d="M6.5 3h11M6.5 21h11" /><path d="M7.5 3c0 5 9 5.5 9 9s-9 4-9 9M16.5 3c0 5-9 5.5-9 9s9 4 9 9" />
   {:else if name === 'ahead'}
     <path d="M4 12h14M13 6l6 6-6 6" />
+  {:else if name === 'clipboard'}
+    <rect x="5" y="4" width="14" height="17" rx="2.5" /><path d="M9 4h6v3H9zM9 12h6M9 16h4" />
+  {:else if name === 'smile'}
+    <circle cx="12" cy="12" r="9" /><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01" />
+  {:else if name === 'moon'}
+    <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
   {:else if name === 'chevron'}
     <path d="M6 9l6 6 6-6" />
   {:else if name === 'plus'}

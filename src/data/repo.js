@@ -41,7 +41,14 @@ export async function saveTask(task) {
 }
 
 export async function deleteTask(id) {
-  await db.tasks.delete(id);
+  await db.transaction('rw', db.tasks, db.walkthroughs, async () => {
+    const t = await db.tasks.get(id);
+    if (t?.walkthroughId) {
+      const w = await db.walkthroughs.get(t.walkthroughId);
+      if (w) await db.walkthroughs.put({ ...w, linkedTaskIds: (w.linkedTaskIds || []).filter((x) => x !== id) });
+    }
+    await db.tasks.delete(id);
+  });
 }
 
 export async function saveCommitment(c) {
@@ -123,4 +130,57 @@ export async function saveSpecialDay(d) {
 
 export async function deleteSpecialDay(id) {
   await db.specialDays.delete(id);
+}
+
+// ---- Walkthroughs ----
+export const WALKTHROUGH_AREAS = [
+  ['routines', 'Classroom routines'],
+  ['engagement', 'Student engagement'],
+  ['clarity', 'Instructional clarity'],
+  ['climate', 'Classroom climate'],
+];
+export const RATINGS = ['', 'Not observed', 'Emerging', 'Developing', 'Strong'];
+
+export async function saveWalkthrough(w) {
+  checkCampus(w);
+  if (w.campus === 'shared') throw new Error('A walkthrough happens at one campus. Please choose Cottonwood or Idyllwild.');
+  if (!w.date) throw new Error('Please choose a date.');
+  const existing = w.id ? await db.walkthroughs.get(w.id) : null;
+  const rec = stamp({ linkedTaskIds: [], ...w }, existing);
+  rec.linkedTaskIds = existing?.linkedTaskIds || rec.linkedTaskIds || [];
+  await db.walkthroughs.put(rec);
+  return rec;
+}
+
+/**
+ * Create a Circle Back task from a walkthrough, linked both ways, in one
+ * transaction so the link can never be half-made.
+ */
+export async function createTaskFromWalkthrough(walkthroughId, overrides = {}) {
+  return db.transaction('rw', db.walkthroughs, db.tasks, async () => {
+    const w = await db.walkthroughs.get(walkthroughId);
+    if (!w) throw new Error('Save the walkthrough first.');
+    const task = stamp({
+      title: overrides.title || `Follow up: walkthrough${w.room ? ` in Room ${w.room}` : ''}`,
+      description: overrides.description ?? (w.followUps || ''),
+      campus: w.campus,
+      category: 'Staff',
+      priority: 'normal',
+      status: 'open',
+      dueDate: overrides.dueDate || '',
+      walkthroughId: w.id,
+    });
+    await db.tasks.put(task);
+    await db.walkthroughs.put({ ...w, linkedTaskIds: [...(w.linkedTaskIds || []), task.id], updatedAt: new Date().toISOString() });
+    return task;
+  });
+}
+
+/** Delete a walkthrough; linked tasks stay but lose the link. */
+export async function deleteWalkthrough(id) {
+  await db.transaction('rw', db.walkthroughs, db.tasks, async () => {
+    const tasks = await db.tasks.where('id').anyOf((await db.walkthroughs.get(id))?.linkedTaskIds || []).toArray();
+    for (const t of tasks) { const { walkthroughId, ...rest } = t; await db.tasks.put(rest); }
+    await db.walkthroughs.delete(id);
+  });
 }

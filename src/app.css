@@ -403,3 +403,31 @@ blockquote { font-family: var(--serif); font-size: 1.2rem; line-height: 1.5; mar
 .special-btn .badge { margin-left: auto; }
 
 .dash-grid { margin-top: 16px; }
+.areas { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.area { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.area legend { font-weight: 650; font-size: 0.92rem; padding: 0 4px; }
+.rating { display: flex; flex-wrap: wrap; gap: 6px; }
+.linked { padding: 10px 14px; border-radius: 12px; background: var(--accent-soft); }
+.task-link { font-size: 0.85rem; }
+/* Perspective carousel */
+.persp-cat { font-size: 0.8rem; font-weight: 600; color: var(--accent); background: var(--surface); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); }
+.persp-body { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; }
+.persp-msg { min-height: 150px; display: flex; align-items: center; }
+.persp-fade { animation: perspIn 0.35s ease; width: 100%; }
+@keyframes perspIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.persp-arrow {
+  width: 44px; height: 44px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface);
+  color: var(--accent); font-size: 1.7rem; line-height: 1; cursor: pointer; display: grid; place-items: center; padding-bottom: 3px;
+  box-shadow: var(--shadow);
+}
+.persp-arrow:hover { background: var(--accent-soft); }
+.persp-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.persp-dots { display: flex; gap: 6px; }
+.persp-dots button { width: 9px; height: 9px; padding: 0; border-radius: 999px; border: 0; background: color-mix(in srgb, var(--accent) 25%, transparent); cursor: pointer; transition: width 0.2s; }
+.persp-dots button.on { width: 22px; background: var(--accent); }
+@media (max-width: 640px) { .persp-body { grid-template-columns: 34px 1fr 34px; gap: 4px; } .persp-arrow { width: 34px; height: 34px; font-size: 1.4rem; } }
+
+/* Sidebar stays put; only the content area scrolls */
+@media (min-width: 641px) {
+  .nav { position: sticky; top: var(--topbar-h, 72px); align-self: start; height: calc(100vh - var(--topbar-h, 72px)); overflow-y: auto; }
+}

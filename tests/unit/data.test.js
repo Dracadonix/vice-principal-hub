@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { db } from '../../src/data/db.js';
-import { saveTask, saveCommitment, setDayOverride, getMeta, saveBellSchedule } from '../../src/data/repo.js';
+import { saveTask, saveCommitment, setDayOverride, getMeta, saveBellSchedule, saveWalkthrough, createTaskFromWalkthrough, deleteTask, deleteWalkthrough } from '../../src/data/repo.js';
+import { MESSAGES, CATEGORIES } from '../../src/modules/perspective/messages.js';
 import { seedIfEmpty } from '../../src/data/seed.js';
 import { buildBackup, validateBackup, restoreBackup } from '../../src/backup/backup.js';
-import { messageForDate, toggleFavorite, loadPerspective } from '../../src/modules/perspective/perspective.js';
+import { messageForDate, toggleFavorite, loadPerspective, dailySet } from '../../src/modules/perspective/perspective.js';
 
 beforeEach(async () => {
   await db.delete();
@@ -138,5 +139,40 @@ describe('A Little Perspective', () => {
     expect((await loadPerspective()).favorites).toEqual(['hum-01']);
     await toggleFavorite('hum-01');
     expect((await loadPerspective()).favorites).toEqual([]);
+  });
+});
+
+describe('Perspective daily set', () => {
+  it('gives one message per category, stable all day, with a note on each', async () => {
+    const a = await dailySet('2026-12-10');
+    expect(a).toHaveLength(Object.keys(CATEGORIES).length);
+    expect(new Set(a.map((m) => m.category)).size).toBe(a.length);
+    expect((await dailySet('2026-12-10')).map((m) => m.id)).toEqual(a.map((m) => m.id));
+    const b = await dailySet('2026-12-11');
+    expect(b.filter((m) => a.some((x) => x.id === m.id))).toHaveLength(0);
+    expect(MESSAGES.every((m) => m.note || m.reflect)).toBe(true);
+  });
+});
+
+describe('walkthroughs', () => {
+  it('creates a linked follow-up task and keeps links tidy on delete', async () => {
+    await expect(saveWalkthrough({ campus: 'shared', date: '2026-12-10' })).rejects.toThrow();
+    const w = await saveWalkthrough({ campus: 'idyllwild', date: '2026-12-10', room: '12', followUps: 'Share the anchor chart idea' });
+    const t = await createTaskFromWalkthrough(w.id);
+    expect(t.walkthroughId).toBe(w.id);
+    expect(t.campus).toBe('idyllwild');
+    expect(t.description).toBe('Share the anchor chart idea');
+    expect((await db.walkthroughs.get(w.id)).linkedTaskIds).toEqual([t.id]);
+    // re-saving the walkthrough form keeps the link
+    await saveWalkthrough({ ...w, positives: 'Great routines', linkedTaskIds: [] });
+    expect((await db.walkthroughs.get(w.id)).linkedTaskIds).toEqual([t.id]);
+    // backup round-trip keeps links valid
+    const file = await buildBackup();
+    expect(validateBackup(file).ok).toBe(true);
+    await deleteTask(t.id);
+    expect((await db.walkthroughs.get(w.id)).linkedTaskIds).toEqual([]);
+    const t2 = await createTaskFromWalkthrough(w.id);
+    await deleteWalkthrough(w.id);
+    expect((await db.tasks.get(t2.id)).walkthroughId).toBeUndefined();
   });
 });
