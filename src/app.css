@@ -42,16 +42,16 @@ p { margin: 0 0 0.6em; }
    Each campus defines its colors once here (school colors). The whole app
    picks them up through --accent when that campus is selected. */
 :root {
-  --cottonwood: #9a5b34;        /* Cottonwood primary */
-  --cottonwood-2: #d9a441;      /* Cottonwood secondary */
-  --cottonwood-soft: #f4e6db;
-  --idyllwild: #2f6b47;         /* Idyllwild primary */
-  --idyllwild-2: #8fb8a0;       /* Idyllwild secondary */
-  --idyllwild-soft: #e1ede4;
+  --cottonwood: #2450a6;        /* Cottonwood: royal blue */
+  --cottonwood-2: #8fb0e8;      /* Cottonwood: light blue */
+  --cottonwood-soft: #e5ecf8;
+  --idyllwild: #a8242e;         /* Idyllwild: red */
+  --idyllwild-2: #26221f;       /* Idyllwild: black */
+  --idyllwild-soft: #f6e4e4;
   --accent-2: #c7b48a;
 }
-[data-theme='cottonwood'] { --accent: var(--cottonwood); --accent-2: var(--cottonwood-2); --accent-soft: var(--cottonwood-soft); --bg: #f8f1ea; }
-[data-theme='idyllwild'] { --accent: var(--idyllwild); --accent-2: var(--idyllwild-2); --accent-soft: var(--idyllwild-soft); --bg: #f1f5f0; }
+[data-theme='cottonwood'] { --accent: var(--cottonwood); --accent-2: var(--cottonwood-2); --accent-soft: var(--cottonwood-soft); --bg: #f3f5f9; }
+[data-theme='idyllwild'] { --accent: var(--idyllwild); --accent-2: var(--idyllwild-2); --accent-soft: var(--idyllwild-soft); --bg: #f7f3f2; }
 [data-theme='both'] { --accent: #3f6b66; --accent-2: #c7b48a; --accent-soft: #e3eeec; }
 
 .topbar { border-top: 5px solid var(--accent); box-shadow: inset 0 -3px 0 var(--accent-2); }

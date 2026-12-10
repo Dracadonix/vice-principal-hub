@@ -148,5 +148,8 @@ for (const [name, size] of [['tablet-landscape', { width: 1180, height: 820 }], 
     await page.reload();
     await expect(page.getByText('Grade-level meeting')).toBeVisible();
     await page.screenshot({ path: `test-results/screens/${name}.png`, fullPage: true });
+    await page.getByRole('radio', { name: 'Idyllwild' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'idyllwild');
+    await page.screenshot({ path: `test-results/screens/${name}-idyllwild.png`, fullPage: true });
   });
 }
