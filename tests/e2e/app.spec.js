@@ -48,7 +48,11 @@ test('Wednesday uses the early-release schedules', async ({ page }) => {
 test('any weekday schedule can be previewed', async ({ page }) => {
   await open(page); // Thursday
   await page.getByRole('button', { name: 'Wed', exact: true }).click();
+  await expect(page.locator('.periods')).toHaveCount(0); // groups start collapsed
+  await page.locator('.track').first().click();
   await expect(page.locator('.periods').first()).toContainText('1:01 PM');
+  await page.locator('.track').first().click();
+  await expect(page.locator('.periods')).toHaveCount(0);
   await page.getByRole('button', { name: 'Thu (today)' }).click();
   await expect(page.locator('.track').first()).toContainText('Block 1');
 });

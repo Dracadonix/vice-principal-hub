@@ -42,7 +42,12 @@
     isToday && !isCampus(todayCampus) ? [] : schedulesFor($schedulesQ || [], bellCampus, shownDay)
   );
   const bells = $derived(shownSchedules.map((sch) => ({ sch, st: isToday ? bellStatus(sch, app.nowMin) : null })));
-  let openSchedule = $state(null);
+  // Grade groups are collapsible; open ones are remembered on this device.
+  let openGroups = $state(JSON.parse(localStorage.getItem('apa.openBellGroups') || '[]'));
+  function toggleGroup(name) {
+    openGroups = openGroups.includes(name) ? openGroups.filter((n) => n !== name) : [...openGroups, name];
+    localStorage.setItem('apa.openBellGroups', JSON.stringify(openGroups));
+  }
 
   const greeting = $derived(app.nowMin < 720 ? 'Good morning' : app.nowMin < 1020 ? 'Good afternoon' : 'Good evening');
   const name = $derived($profileQ?.value?.name);
@@ -155,7 +160,7 @@
     </div>
     <div class="day-chips" role="group" aria-label="Show schedule for">
       {#each DAYS as [k, label]}
-        <button class="chip" class:active={shownDay === k} aria-pressed={shownDay === k} onclick={() => { pickedDay = k === todayKey ? null : k; openSchedule = null; }}>
+        <button class="chip" class:active={shownDay === k} aria-pressed={shownDay === k} onclick={() => { pickedDay = k === todayKey ? null : k; }}>
           {label}{k === todayKey ? ' (today)' : ''}
         </button>
       {/each}
@@ -169,8 +174,8 @@
       <ul class="tracks">
         {#each bells as { sch, st } (sch.id)}
           <li>
-            <button class="track" aria-expanded={openSchedule === sch.id || !isToday} onclick={() => (openSchedule = openSchedule === sch.id ? null : sch.id)}>
-              <span class="track-name">{shortName(sch.name)}</span>
+            <button class="track" aria-expanded={openGroups.includes(shortName(sch.name))} onclick={() => toggleGroup(shortName(sch.name))}>
+              <span class="track-name"><span class="chev" class:open={openGroups.includes(shortName(sch.name))}><Icon name="chevron" size={16} /></span>{shortName(sch.name)}</span>
               <span class="track-now">
                 {#if !st}{formatTime(sch.periods[0].start)} – {formatTime(sch.periods.at(-1).end)}
                 {:else if st.current}<strong>{st.current.name}</strong> · {mins(st.remaining)} left
@@ -183,7 +188,7 @@
               <div class="bar" role="progressbar" aria-label="{st.current.name} progress" aria-valuenow={Math.round(progress(st.current))} aria-valuemin="0" aria-valuemax="100"><span style="width:{progress(st.current)}%"></span></div>
               {#if st.next}<p class="small muted track-next">Next: {st.next.name} at {formatTime(st.next.start)}</p>{/if}
             {/if}
-            {#if openSchedule === sch.id || !isToday}
+            {#if openGroups.includes(shortName(sch.name))}
               <ol class="periods">
                 {#each sch.periods as p}
                   <li class:now={st?.current === p}><span>{p.name}</span><span class="muted">{formatTime(p.start)}–{formatTime(p.end)}</span></li>
@@ -193,7 +198,7 @@
           </li>
         {/each}
       </ul>
-      {#if isToday}<p class="small muted hint">Tap a grade group to see its full day.</p>{/if}
+      <p class="small muted hint">Tap a grade group to open or close its full schedule.</p>
     {/if}
   </section>
 

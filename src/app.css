@@ -332,3 +332,7 @@ blockquote { font-family: var(--serif); font-size: 1.2rem; line-height: 1.5; mar
   .hero-where { min-width: 0; }
   .brief-grid { grid-template-columns: 1fr; }
 }
+
+.track-name { display: inline-flex; align-items: center; gap: 4px; }
+.chev { display: inline-flex; transition: transform 0.2s ease; transform: rotate(-90deg); }
+.chev.open { transform: rotate(0deg); }

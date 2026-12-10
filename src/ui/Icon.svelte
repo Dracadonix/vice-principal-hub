@@ -26,6 +26,8 @@
     <path d="M6.5 3h11M6.5 21h11" /><path d="M7.5 3c0 5 9 5.5 9 9s-9 4-9 9M16.5 3c0 5-9 5.5-9 9s9 4 9 9" />
   {:else if name === 'ahead'}
     <path d="M4 12h14M13 6l6 6-6 6" />
+  {:else if name === 'chevron'}
+    <path d="M6 9l6 6 6-6" />
   {:else if name === 'plus'}
     <path d="M12 5v14M5 12h14" />
   {:else if name === 'heart'}

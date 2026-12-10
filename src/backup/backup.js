@@ -1,14 +1,14 @@
 // Backup, validation and restore.
 // A backup is one JSON file. Restores are all-or-nothing (one database
 // transaction) and always take a safety copy first.
-import { db, BACKUP_TABLES, SCHEMA_VERSION } from '../data/db.js';
+import { db, BACKUP_TABLES, SCHEMA_VERSION, TABLE_SINCE } from '../data/db.js';
 import { RECORD_CAMPUSES } from '../data/campus.js';
 
 export const APP_ID = 'vice-principal-hub';
 export const FORMAT_VERSION = 1;
 
-const CAMPUS_TABLES = ['tasks', 'commitments'];
-const ID_TABLES = ['tasks', 'commitments', 'bellSchedules'];
+const CAMPUS_TABLES = ['tasks', 'commitments', 'specialDays', 'walkthroughs'];
+const ID_TABLES = ['tasks', 'commitments', 'bellSchedules', 'specialDays', 'walkthroughs', 'checkIns'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^\d{2}:\d{2}$/;
 
@@ -30,19 +30,22 @@ export async function buildBackup() {
 export function validateBackup(file) {
   const errors = [];
   const fail = (m) => { errors.push(m); return { ok: false, errors, counts: {} }; };
-  if (!file || typeof file !== 'object' || Array.isArray(file)) return fail('This file is not a Assistant Principal Assistant backup.');
-  if (file.app !== APP_ID) return fail('This file is not a Assistant Principal Assistant backup.');
+  if (!file || typeof file !== 'object' || Array.isArray(file)) return fail('This file is not an Assistant Principal Assistant backup.');
+  if (file.app !== APP_ID) return fail('This file is not an Assistant Principal Assistant backup.');
   if (file.format !== FORMAT_VERSION) return fail(`This backup uses format ${file.format}, which this version of the app cannot read.`);
   if (typeof file.schemaVersion !== 'number' || file.schemaVersion > SCHEMA_VERSION) return fail('This backup came from a newer version of the app. Update the app first.');
   if (!file.data || typeof file.data !== 'object') return fail('The backup has no data section.');
 
   for (const t of BACKUP_TABLES) {
+    const required = TABLE_SINCE[t] <= file.schemaVersion;
+    if (file.data[t] === undefined && !required) continue;
     if (!Array.isArray(file.data[t])) errors.push(`Missing or broken section: ${t}.`);
   }
   for (const t of Object.keys(file.data)) {
     if (!BACKUP_TABLES.includes(t)) errors.push(`Unexpected section: ${t}.`);
   }
   if (errors.length) return { ok: false, errors, counts: {} };
+  file = normalize(file);
 
   for (const t of ID_TABLES) {
     const seen = new Set();
@@ -57,7 +60,7 @@ export function validateBackup(file) {
   for (const t of CAMPUS_TABLES) {
     file.data[t].forEach((r, i) => {
       if (!RECORD_CAMPUSES.includes(r?.campus)) errors.push(`${t} #${i + 1} has an invalid campus.`);
-      if (!r?.title || typeof r.title !== 'string') errors.push(`${t} #${i + 1} has no title.`);
+      if (t !== 'walkthroughs' && (!r?.title || typeof r.title !== 'string')) errors.push(`${t} #${i + 1} has no title.`);
     });
   }
   file.data.tasks.forEach((r, i) => {
@@ -75,17 +78,35 @@ export function validateBackup(file) {
   file.data.dayOverrides.forEach((r, i) => {
     if (!DATE_RE.test(r?.date || '')) errors.push(`dayOverrides #${i + 1} has an invalid date.`);
   });
+  for (const t of ['specialDays', 'walkthroughs', 'checkIns']) {
+    file.data[t].forEach((r, i) => { if (!DATE_RE.test(r?.date || '')) errors.push(`${t} #${i + 1} has an invalid date.`); });
+  }
+  file.data.dayResets.forEach((r, i) => { if (!DATE_RE.test(r?.date || '')) errors.push(`dayResets #${i + 1} has an invalid date.`); });
+  file.data.alertStates.forEach((r, i) => { if (typeof r?.key !== 'string') errors.push(`alertStates #${i + 1} has no key.`); });
   file.data.meta.forEach((r, i) => {
     if (typeof r?.key !== 'string') errors.push(`meta #${i + 1} has no key.`);
   });
-  // Links: a task linked to a commitment must point at one that exists.
+  // Links must point at records that exist in the same backup.
   const commitmentIds = new Set(file.data.commitments.map((c) => c.id));
+  const walkthroughIds = new Set(file.data.walkthroughs.map((w) => w.id));
+  const taskIds = new Set(file.data.tasks.map((t) => t.id));
   file.data.tasks.forEach((r, i) => {
     if (r.commitmentId && !commitmentIds.has(r.commitmentId)) errors.push(`tasks #${i + 1} links to a commitment that is not in the backup.`);
+    if (r.walkthroughId && !walkthroughIds.has(r.walkthroughId)) errors.push(`tasks #${i + 1} links to a walkthrough that is not in the backup.`);
+  });
+  file.data.walkthroughs.forEach((r, i) => {
+    for (const id of r.linkedTaskIds || []) if (!taskIds.has(id)) errors.push(`walkthroughs #${i + 1} links to a task that is not in the backup.`);
   });
 
   const counts = Object.fromEntries(BACKUP_TABLES.map((t) => [t, file.data[t].length]));
   return { ok: errors.length === 0, errors: errors.slice(0, 20), counts };
+}
+
+/** Fill in tables that older backups did not have yet. */
+function normalize(file) {
+  const data = { ...file.data };
+  for (const t of BACKUP_TABLES) if (data[t] === undefined) data[t] = [];
+  return { ...file, data };
 }
 
 /** Save a safety copy of current data. Keeps the newest 3. */
@@ -110,6 +131,7 @@ export async function restoreBackup(file, mode) {
   const check = validateBackup(file);
   if (!check.ok) throw new Error('This backup did not pass validation, so nothing was changed.');
   if (!['replace', 'add'].includes(mode)) throw new Error('Unknown restore mode.');
+  file = normalize(file);
   await createRestorePoint(mode === 'replace' ? 'Before replacing all data' : 'Before adding records');
 
   const result = { added: 0, skipped: [] };
