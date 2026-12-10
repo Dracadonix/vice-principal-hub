@@ -6,29 +6,51 @@ import { newId } from './repo.js';
 
 const REGULAR_DAYS = ['mon', 'tue', 'thu', 'fri'];
 
-// Regular-day schedules provided by Lime (Mon, Tue, Thu, Fri).
-// Assumed to be the same at both campuses until confirmed.
+// Schedules provided by Lime. The same schedules apply at both campuses.
+// Regular days are Mon, Tue, Thu, Fri; Wednesday is an early-release day.
 export const STARTER_SCHEDULES = [
   {
-    name: 'Grades 1–2', order: 1,
+    name: 'Grades 1–2', order: 1, weekdays: REGULAR_DAYS,
     periods: [
       ['Block 1', '08:30', '10:10'], ['Recess', '10:10', '10:30'], ['Block 2', '10:30', '12:00'],
       ['Lunch', '12:00', '12:40'], ['Block 3', '12:40', '13:50'], ['Recess', '13:50', '14:06'], ['Block 4', '14:06', '15:11'],
     ],
   },
   {
-    name: 'Grades 3–5', order: 2,
+    name: 'Grades 3–5', order: 2, weekdays: REGULAR_DAYS,
     periods: [
       ['Block 1', '08:30', '10:35'], ['Recess', '10:35', '10:55'], ['Block 2', '10:55', '12:20'],
       ['Lunch', '12:20', '13:00'], ['Block 3', '13:00', '13:50'], ['Recess', '13:50', '14:06'], ['Block 4', '14:06', '15:11'],
     ],
   },
   {
-    name: 'Middle school', order: 3,
+    name: 'Middle school', order: 3, weekdays: REGULAR_DAYS,
     periods: [
       ['Advisory', '08:30', '08:43'], ['Period 1', '08:43', '09:39'], ['Period 2', '09:39', '10:35'],
       ['Nutrition break', '10:35', '10:44'], ['Period 3', '10:44', '11:40'], ['Period 4', '11:40', '12:36'],
       ['Lunch', '12:36', '13:16'], ['Period 5', '13:16', '14:12'], ['Period 6', '14:15', '15:11'],
+    ],
+  },
+  {
+    name: 'Grades 1–2 (Wednesday)', order: 1, weekdays: ['wed'],
+    periods: [
+      ['Block 1', '08:30', '10:00'], ['Recess', '10:00', '10:11'], ['Block 2', '10:11', '12:10'],
+      ['Lunch', '12:10', '12:40'], ['Block 3', '12:40', '13:01'],
+    ],
+  },
+  {
+    name: 'Grades 3–5 (Wednesday)', order: 2, weekdays: ['wed'],
+    periods: [
+      ['Block 1', '08:30', '10:25'], ['Recess', '10:25', '10:36'], ['Block 2', '10:36', '12:25'],
+      ['Lunch', '12:25', '12:55'], ['Block 3', '12:55', '13:01'],
+    ],
+  },
+  {
+    name: 'Middle school (Wednesday)', order: 3, weekdays: ['wed'],
+    periods: [
+      ['Advisory', '08:30', '08:41'], ['Period 1', '08:41', '09:24'], ['Period 2', '09:24', '10:07'],
+      ['Nutrition break', '10:07', '10:16'], ['Period 3', '10:16', '10:59'], ['Period 4', '10:59', '11:42'],
+      ['Lunch', '11:42', '12:12'], ['Period 5', '12:12', '12:55'], ['Period 6', '12:58', '13:41'],
     ],
   },
 ];
@@ -40,7 +62,7 @@ export function starterSchedules(campus) {
     campus,
     name: s.name,
     order: s.order,
-    weekdays: [...REGULAR_DAYS],
+    weekdays: [...s.weekdays],
     periods: s.periods.map(([name, start, end]) => ({ name, start, end })),
     createdAt: now,
     updatedAt: now,

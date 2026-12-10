@@ -36,6 +36,15 @@ test('dashboard answers where she is and shows the briefing', async ({ page }) =
   await expect(page.locator('.track')).toHaveCount(3);
 });
 
+test('Wednesday uses the early-release schedules', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-09T12:30:00-08:00') });
+  await page.goto('/');
+  await expect(page.locator('.where-campus')).toHaveText('Idyllwild');
+  await expect(page.locator('.track')).toHaveCount(3);
+  await expect(page.locator('.track').first()).toContainText('Grades 1–2 (Wednesday)');
+  await expect(page.locator('.track').first()).toContainText('Lunch');
+});
+
 test('one-day campus override changes today only', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: "Change today's campus" }).click();

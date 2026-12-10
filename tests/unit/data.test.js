@@ -33,7 +33,7 @@ describe('records', () => {
     await saveBellSchedule({ ...s, name: 'Mine' });
     await db.meta.delete('weeklyPattern');
     await seedIfEmpty();
-    expect(await db.bellSchedules.count()).toBe(6);
+    expect(await db.bellSchedules.count()).toBe(12);
     expect((await db.bellSchedules.get(s.id)).name).toBe('Mine');
   });
   it('a day override does not change the weekly pattern', async () => {

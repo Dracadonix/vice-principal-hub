@@ -92,9 +92,9 @@ Dismiss and snooze arrive in Milestone 3.
 
 ## Bell schedules
 
-The regular-day schedules (Grades 1–2, Grades 3–5, Middle school; Mon, Tue,
-Thu, Fri) are set up for both campuses on first run. Wednesday and any other
-special schedules can be added in Settings. Each one applies to the days that
+Regular-day (Mon, Tue, Thu, Fri) and Wednesday early-release schedules for
+Grades 1–2, Grades 3–5 and Middle school are set up for both campuses on first
+run. Minimum days and other special schedules can be added in Settings. Each one applies to the days that
 are ticked.
 
 ## Kind Words
