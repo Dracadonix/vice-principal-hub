@@ -230,7 +230,7 @@ for (const [name, size] of [['tablet-landscape', { width: 1180, height: 820 }], 
       };
     }));
     await page.reload();
-    await expect(page.getByText('Grade-level meeting')).toBeVisible();
+    await expect(page.locator('.briefing').getByText('Grade-level meeting')).toBeVisible();
     await page.screenshot({ path: `test-results/screens/${name}.png`, fullPage: true });
     await page.getByRole('radio', { name: 'Idyllwild' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'idyllwild');
@@ -696,4 +696,47 @@ test('student corner: games, jokes and good news printables', async ({ page }) =
   await expect(page.locator('.certificate')).toContainText('Mia');
   await page.getByRole('button', { name: /Good news slips/ }).click();
   await expect(page.locator('.slip')).toHaveCount(8);
+});
+
+test('planning: repeating task, next up, countdown, holidays and calendar files', async ({ page }) => {
+  await open(page, '/#/tasks/new');
+  await page.getByLabel('Title').fill('Lunch duty sign-up sheet');
+  await page.getByLabel('Due date').fill('2026-12-10');
+  await page.getByLabel('Repeats').selectOption('weekly');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('checkbox', { name: 'Mark Lunch duty sign-up sheet done' }).click();
+  await expect(page.getByText('Done. Next one: Thu, Dec 17.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Lunch duty sign-up sheet/ })).toContainText('every week');
+  // Event with a countdown, then the offer to add it to the phone
+  await page.goto('/#/calendar/new');
+  await page.getByLabel('Title').fill('Winter program');
+  await page.getByLabel('Date').fill('2026-12-15');
+  await page.getByLabel('Start').fill('09:00');
+  await page.getByLabel('Count down to this on Today').check();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText("Want it in your phone's calendar too?")).toBeVisible();
+  const dl = page.waitForEvent('download');
+  await page.getByRole('button', { name: "Add to my phone's calendar" }).click();
+  expect((await dl).suggestedFilename()).toBe('Winter program.ics');
+  // Holidays show on the calendar
+  await expect(page.locator('.holiday-note').filter({ hasText: 'Christmas Day' })).toBeVisible();
+  // Import: one new event, and importing again makes no copies
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', 'UID:e2e-1', 'DTSTART:20261211T220000Z', 'DTEND:20261211T230000Z', 'SUMMARY:Site council', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const file = { name: 'school.ics', mimeType: 'text/calendar', buffer: Buffer.from(ics) };
+  await page.getByLabel('Import a calendar file (.ics)').setInputFiles(file);
+  await page.getByRole('button', { name: 'Add 1 event' }).click();
+  await expect(page.getByRole('button', { name: /^Site council/ })).toBeVisible();
+  await page.getByLabel('Import a calendar file (.ics)').setInputFiles(file);
+  await expect(page.getByText('Nothing new to add.')).toBeVisible();
+  await expect(page.getByText('1 already here.')).toBeVisible();
+  // Today: next up and countdown
+  await page.goto('/#/dashboard');
+  await expect(page.locator('.next-up')).toContainText('Site council'); // tomorrow's event is the next thing coming
+  await expect(page.locator('.countdowns')).toContainText('Winter program');
+  await expect(page.locator('.countdowns')).toContainText('5 days');
+  // Holidays can be switched off
+  await page.goto('/#/settings');
+  await page.getByLabel('Show holidays').uncheck();
+  await page.goto('/#/calendar');
+  await expect(page.locator('.holiday-note')).toHaveCount(0);
 });

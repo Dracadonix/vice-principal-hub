@@ -277,6 +277,12 @@
   </label>
 </section>
 
+<section class="card">
+  <h2>Holidays</h2>
+  <p class="small muted">US public holidays and a few well-known days (like Mother's Day) on the calendar, worked out on this device. A public holiday tomorrow shows in Looking ahead. Your school calendar may differ.</p>
+  <label class="radio"><input type="checkbox" checked={live.meta.holidayPrefs?.enabled !== false} onchange={async (e) => { await setMeta('holidayPrefs', { enabled: e.target.checked }); toast(e.target.checked ? 'Holidays are on.' : 'Holidays are off.'); }} /> Show holidays</label>
+</section>
+
 <Backup />
 
 <section class="card">

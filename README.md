@@ -59,3 +59,9 @@ The current version is in `package.json`. Every release:
 - The build targets Safari 14 and up, with fallbacks for `structuredClone` and `crypto.randomUUID` in `src/polyfills.js`.
 - If the app can't load or start, a plain script in `index.html` shows a "couldn't start" card with Try again and details (error, whether the code loaded, storage, address, browser). A screenshot of that card is enough to diagnose most problems.
 - Devices that visited before keep a cached copy, so check a new deploy in a private window.
+
+## Calendar files and holidays
+
+- Calendar → Import a calendar (.ics) reads files exported from Google, Apple or Outlook. Events are matched by UID so importing again makes no copies; past events are skipped and deleted ones aren't brought back. Common repeating rules are expanded six months ahead.
+- Export writes a standard .ics file (times in UTC). On iPhone and iPad, opening a single-event file offers "Add to Calendar".
+- US holidays come from offline rules in `src/data/holidays.js`. Holidays that follow lunar calendars are left out rather than guessed.

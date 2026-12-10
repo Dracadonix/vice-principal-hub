@@ -6,6 +6,18 @@ export const VERSION = version;
 
 export const RELEASES = [
   {
+    version: '0.3.0',
+    date: '2026-12-10',
+    title: 'Planning helpers',
+    notes: [
+      'Repeating tasks: daily, school days, weekly or monthly. Ticking one off moves it to its next date.',
+      'A "Next up" card on Today shows what is coming and how long until it starts.',
+      'Countdowns: tick "Count down to this on Today" on an event, and Today shows up to three.',
+      'US holidays on the calendar, with a heads-up the day before a public holiday. You can turn them off in Settings.',
+      'Import a calendar file (.ics) from Google, Apple or Outlook without making copies, and export yours. After saving an event you can add it to your phone\'s calendar.',
+    ],
+  },
+  {
     version: '0.2.0',
     date: '2026-12-10',
     title: 'Sturdier on every device',

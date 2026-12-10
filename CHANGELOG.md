@@ -2,6 +2,13 @@
 
 All notable changes, newest first. The in-app What's new page shows the same notes.
 
+## 0.3.0 (2026-12-10): Planning helpers
+
+- Repeating tasks (daily, school days, weekly, monthly): ticking moves the task to its next date; a late tick never leaves it overdue.
+- Next up card on Today, and up to three countdowns from events marked "Count down to this on Today".
+- US public holidays and observances, from offline rules (fixed dates, nth weekday, Easter offsets, observed weekdays). Lunar-calendar holidays are left out rather than guessed. Holiday tomorrow feeds Looking ahead. Off switch in Settings.
+- Calendar import (.ics) with no duplicates (matched by UID), past events skipped, deleted events not brought back, common repeating rules expanded for six months. Export all, or one event ("Add to my phone's calendar", offered after saving).
+
 ## 0.2.0 (2026-12-10): Sturdier on every device
 
 - Builds for older iPhones and iPads (Safari 14 and up), with fallbacks for `structuredClone` and `crypto.randomUUID`.
