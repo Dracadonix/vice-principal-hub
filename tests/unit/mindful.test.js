@@ -32,7 +32,7 @@ describe('nudges', () => {
     expect(dueNudge(at('2026-12-10T14:40:00'), {}, {}).type).toBe('me');
     expect(dueNudge(at('2026-12-10T09:31:00'), {}, {}).type).toBe('water');
     expect(dueNudge(at('2026-12-10T11:30:00'), {}, {}).type).toBe('water');
-    expect(dueNudge(at('2026-12-10T10:30:00'), {}, {})).toBeNull(); // every 2 hours
+    expect(dueNudge(at('2026-12-10T10:30:00'), { staff: { enabled: false } }, {})).toBeNull(); // water is every 2 hours
     expect(dueNudge(at('2026-12-10T10:02:00'), {}, {}).type).toBe('mindful');
   });
   it('shows each once and never piles up', () => {
@@ -66,5 +66,13 @@ describe('wins jar', () => {
     expect(isBusyDay({ needsAttention: [{ rule: 'overdue' }] })).toBe(true);
     expect(isBusyDay({ needsAttention: [{}, {}, {}] })).toBe(true);
     expect(isBusyDay({ needsAttention: [{}] })).toBe(false);
+  });
+});
+
+describe('staff check-in nudge', () => {
+  it('shows once a day at its time and can be turned off', () => {
+    expect(dueNudge(at('2026-12-10T10:35:00'), {}, {}).type).toBe('staff');
+    expect(dueNudge(at('2026-12-10T10:40:00'), {}, { shown: { staff: '2026-12-10' } })).toBeNull();
+    expect(dueNudge(at('2026-12-10T10:35:00'), { staff: { enabled: false } }, {})).toBeNull();
   });
 });

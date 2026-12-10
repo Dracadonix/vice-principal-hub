@@ -259,6 +259,10 @@
       <label class="radio"><input type="checkbox" checked={mindful.me.enabled} onchange={(e) => setMindful({ me: { ...mindful.me, enabled: e.target.checked } })} /> A moment for yourself</label>
       {#if mindful.me.enabled}<label>At<input type="time" value={mindful.me.time} onchange={(e) => setMindful({ me: { ...mindful.me, time: e.target.value } })} /></label>{/if}
     </div>
+    <div class="row wrap">
+      <label class="radio"><input type="checkbox" checked={mindful.staff.enabled} onchange={(e) => setMindful({ staff: { ...mindful.staff, enabled: e.target.checked } })} /> Staff check-in reminder</label>
+      {#if mindful.staff.enabled}<label>At<input type="time" value={mindful.staff.time} onchange={(e) => setMindful({ staff: { ...mindful.staff, time: e.target.value } })} /></label>{/if}
+    </div>
   </div>
 </section>
 

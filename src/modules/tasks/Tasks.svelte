@@ -99,6 +99,7 @@
     {#if editing.status === 'waiting'}
       <label>Waiting on<input bind:value={editing.waitingOn} placeholder="Who or what?" /></label>
     {/if}
+    {#if editing.meetingId}<p class="small task-link">From a meeting · <button type="button" class="link" onclick={() => go('meetings', editing.meetingId)}>Open meeting</button></p>{/if}
     {#if editing.walkthroughId}<p class="small task-link">From a walkthrough · <button type="button" class="link" onclick={() => go('walkthroughs', editing.walkthroughId)}>Open walkthrough</button></p>{/if}
     <label>Description<textarea rows="2" bind:value={editing.description}></textarea></label>
     <label>Notes<textarea rows="2" bind:value={editing.notes}></textarea></label>

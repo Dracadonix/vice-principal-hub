@@ -41,8 +41,12 @@ export async function saveTask(task) {
 }
 
 export async function deleteTask(id) {
-  await db.transaction('rw', db.tasks, db.walkthroughs, async () => {
+  await db.transaction('rw', db.tasks, db.walkthroughs, db.meetings, async () => {
     const t = await db.tasks.get(id);
+    if (t?.meetingId) {
+      const m = await db.meetings.get(t.meetingId);
+      if (m) await db.meetings.put({ ...m, linkedTaskIds: (m.linkedTaskIds || []).filter((x) => x !== id) });
+    }
     if (t?.walkthroughId) {
       const w = await db.walkthroughs.get(t.walkthroughId);
       if (w) await db.walkthroughs.put({ ...w, linkedTaskIds: (w.linkedTaskIds || []).filter((x) => x !== id) });
@@ -239,3 +243,15 @@ export async function saveIn(table, rec, opts = {}) {
   return out;
 }
 export async function removeFrom(table, id) { await db.table(table).delete(id); }
+
+/** Turn a meeting action item into a Circle Back task linked both ways. */
+export async function createTaskFromMeeting(meetingId, title) {
+  return db.transaction('rw', db.meetings, db.tasks, async () => {
+    const m = await db.meetings.get(meetingId);
+    if (!m) throw new Error('Save the meeting first.');
+    const task = stamp({ title: title.trim() || `Follow up: ${m.title}`, description: `From meeting: ${m.title}`, campus: m.campus, category: 'Other', priority: 'normal', status: 'open', meetingId: m.id });
+    await db.tasks.put(task);
+    await db.meetings.put({ ...m, linkedTaskIds: [...(m.linkedTaskIds || []), task.id], updatedAt: new Date().toISOString() });
+    return task;
+  });
+}

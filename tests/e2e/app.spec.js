@@ -573,3 +573,48 @@ test('tools: groups, seating and buddies', async ({ page }) => {
   await page.getByLabel('Saved list').selectOption({ label: 'Room 12 (7)' });
   await expect(page.getByLabel(/Names, one per line/)).toHaveValue(/Ava\nBen/);
 });
+
+test('tools: meeting prep turns action items into tasks', async ({ page }) => {
+  await open(page, '/#/meetings');
+  await page.getByRole('button', { name: '+ New meeting' }).click();
+  await page.getByRole('textbox', { name: 'Meeting', exact: true }).fill('Grade 3 team');
+  await page.getByLabel('New agenda item').fill('Reading benchmarks');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByLabel('New action item').fill('Share benchmark dates');
+  await page.getByRole('button', { name: 'Add to Circle Back' }).click();
+  await expect(page.locator('form[aria-label="Meeting"]')).toContainText('Share benchmark dates');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'Share benchmark dates' }).click();
+  await expect(page).toHaveURL(/#\/tasks\//);
+  await page.getByRole('button', { name: 'Open meeting' }).click();
+  await expect(page.getByLabel('Agenda item', { exact: true })).toHaveValue('Reading benchmarks');
+});
+
+test('staff check-in nudge mentions someone who has covered a lot', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-10T10:31:00-08:00') });
+  await page.goto('/');
+  await page.evaluate(() => new Promise((res) => {
+    const r = indexedDB.open('vice-principal-hub');
+    r.onsuccess = () => {
+      const tx = r.result.transaction(['staff', 'absences'], 'readwrite');
+      tx.objectStore('staff').put({ id: 's1', name: 'Mrs. Patel', campus: 'shared' });
+      tx.objectStore('absences').put({ id: 'a1', date: '2026-12-08', campus: 'cottonwood', staffId: 'x', slots: [{ when: 'AM', coveredBy: 's1' }, { when: 'PM', coveredBy: 's1' }] });
+      tx.oncomplete = res;
+    };
+  }));
+  await page.reload();
+  await expect(page.locator('.mindful.nudge-staff')).toBeVisible();
+  await expect(page.locator('.mindful')).toContainText('Mrs. Patel has covered 2 times');
+});
+
+test('tools: weekly summary', async ({ page }) => {
+  await open(page, '/#/tasks/new');
+  await page.getByLabel('Title').fill('Late report');
+  await page.getByLabel('Due date').fill('2026-12-01');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.goto('/#/summary');
+  await expect(page.getByText('Week of')).toContainText('(this week)');
+  await expect(page.locator('.summary-now').first()).toContainText('1 overdue');
+  await page.getByRole('button', { name: 'Previous week' }).click();
+  await expect(page.getByRole('button', { name: 'This week' })).toBeVisible();
+});

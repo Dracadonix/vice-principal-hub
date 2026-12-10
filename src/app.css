@@ -621,3 +621,11 @@ label.check { display: flex; align-items: center; gap: 8px; flex-direction: row;
 .seat { border: 1px solid var(--line); border-radius: 10px; padding: 12px 6px; text-align: center; background: var(--surface); font-weight: 500; min-height: 46px; }
 .seat.empty { background: transparent; border-style: dashed; }
 p.center { text-align: center; }
+.done-text { text-decoration: line-through; color: var(--muted); }
+.mindful.nudge-staff { border-top-color: #3f8f5b; }
+.nudge-hint { background: var(--surface-2); border-radius: 10px; padding: 8px 10px; }
+.summary-table td { text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
+.summary-table td.zero { color: var(--muted); font-weight: 400; }
+.summary-table td.total { background: var(--accent-soft); }
+.summary-now li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.summary-now li.warn strong { color: #b23a2f; }

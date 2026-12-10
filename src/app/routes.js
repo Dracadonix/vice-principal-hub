@@ -16,6 +16,8 @@ import Runbooks from '../modules/runbooks/Runbooks.svelte';
 import Templates from '../modules/templates/Templates.svelte';
 import Resources from '../modules/resources/Resources.svelte';
 import Randomizer from '../modules/randomizer/Randomizer.svelte';
+import Meetings from '../modules/meetings/Meetings.svelte';
+import Summary from '../modules/summary/Summary.svelte';
 import Coverage from '../modules/coverage/Coverage.svelte';
 import Duties from '../modules/duties/Duties.svelte';
 
@@ -31,8 +33,10 @@ export const ROUTES = [
   { path: 'perspective', label: 'Perspective', icon: 'perspective', component: Perspective },
   { path: 'settings', label: 'Settings', icon: 'settings', component: Settings },
   // Tools
+  { path: 'summary', tool: true, label: 'Weekly summary', icon: 'chart', blurb: 'The week at a glance for each campus: work done, what is open, what is next.', component: Summary },
   { path: 'templates', tool: true, label: 'Email templates', icon: 'mail', blurb: 'Fill-in-the-blank emails for families, teachers and staff. Copy or open in Mail.', component: Templates },
   { path: 'shout-outs', tool: true, label: 'Shout-outs', icon: 'star', blurb: 'Notice and celebrate good things. Make a card to print or hand over.', component: ShoutOuts },
+  { path: 'meetings', tool: true, label: 'Meeting prep', icon: 'notes', blurb: 'Agendas, notes and action items that turn into Circle Back tasks.', component: Meetings },
   { path: 'coverage', tool: true, label: 'Absences and coverage', icon: 'users', blurb: 'Who is out, who is covering, and a fair way to spread coverage.', component: Coverage },
   { path: 'duties', tool: true, label: 'Duties and assignments', icon: 'rotate', blurb: 'Duty rotations that fill themselves in, and roles for events.', component: Duties },
   { path: 'rooms', tool: true, label: 'Rooms, testing and carts', icon: 'door', blurb: 'Book rooms, testing spaces and Chromebook carts, and catch double-bookings.', component: Resources },

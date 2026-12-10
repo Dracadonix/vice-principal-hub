@@ -5,10 +5,22 @@
   import { db } from '../../data/db.js';
   import { app, toast, go } from '../../app/state.svelte.js';
   import { dueNudge } from './mindful.js';
+  import { live } from '../../app/live.svelte.js';
+  import { coverageCounts } from '../staff/staffLogic.js';
+  import { addDays } from '../../data/dates.js';
+
+  // For the staff check-in: someone who has covered a lot in the last two weeks.
+  // Worked out on the spot from coverage records; nothing about anyone is stored.
+  const busiest = $derived.by(() => {
+    const counts = coverageCounts(live.absences || [], addDays(app.today, -14));
+    const [id, n] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0] || [];
+    const person = (live.staff || []).find((s) => s.id === id);
+    return person && n >= 2 ? { name: person.name, n } : null;
+  });
 
   const prefsQ = liveQuery(async () => (await db.meta.get('mindfulPrefs')) || null);
   const STATE = 'apa.nudges';
-  const KICKER = { mindful: 'A mindful moment', water: 'A little nudge', lunch: 'A little nudge', me: 'Just for you' };
+  const KICKER = { mindful: 'A mindful moment', water: 'A little nudge', lunch: 'A little nudge', me: 'Just for you', staff: 'Your staff' };
 
   function load() {
     try {
@@ -52,6 +64,7 @@
     <p class="mindful-kicker">{KICKER[shown.type]}</p>
     <h2 id="mindful-h">{shown.prompt.title}</h2>
     <p>{shown.prompt.text}</p>
+    {#if shown.type === 'staff' && busiest}<p class="small nudge-hint">{busiest.name} has covered {busiest.n} times in the last two weeks. Maybe start there.</p>{/if}
     {#if breathing}
       <div class="breath" aria-hidden="true"><span></span></div>
       <p class="small muted breath-label">Breathe in as it grows, out as it shrinks.</p>
@@ -59,7 +72,7 @@
     <div class="row wrap">
       {#if shown.type === 'mindful' && !breathing}<button class="btn" onclick={() => (breathing = true)}>Breathe with me</button>{/if}
       {#if shown.type === 'mindful' && shown.prompt.title === 'One good thing'}<button class="btn" onclick={() => { close(); go('wins'); }}>Add it to my wins jar</button>{/if}
-      {#if shown.type === 'lunch' || shown.type === 'me'}<button class="btn" onclick={() => later(15)}>In 15 minutes</button>{/if}
+      {#if shown.type === 'lunch' || shown.type === 'me' || shown.type === 'staff'}<button class="btn" onclick={() => later(15)}>In 15 minutes</button>{/if}
       <button class="btn primary" onclick={close}>{shown.type === 'lunch' ? 'Eating now' : shown.type === 'water' ? 'Got it' : 'Done'}</button>
     </div>
   </aside>

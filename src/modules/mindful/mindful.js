@@ -6,13 +6,14 @@ export const DEFAULT_MINDFUL_PREFS = {
   water: { enabled: true, everyHours: 2 },       // at half past, starting 9:30
   lunch: { enabled: true, time: '12:30' },
   me: { enabled: true, time: '14:30' },          // a moment for herself
+  staff: { enabled: true, time: '10:30' },       // notice how the staff are doing
   gapMinutes: 20,                                // never two nudges this close together
 };
 
 /** Merge saved prefs over the defaults (one level deep). */
 export function nudgePrefs(saved = {}) {
   const d = DEFAULT_MINDFUL_PREFS;
-  return { ...d, ...saved, water: { ...d.water, ...saved.water }, lunch: { ...d.lunch, ...saved.lunch }, me: { ...d.me, ...saved.me } };
+  return { ...d, ...saved, water: { ...d.water, ...saved.water }, lunch: { ...d.lunch, ...saved.lunch }, me: { ...d.me, ...saved.me }, staff: { ...d.staff, ...saved.staff } };
 }
 
 export const PROMPTS = [
@@ -76,6 +77,14 @@ export const ME = [
   { title: 'Check in with yourself', text: 'How are you, really? Take a moment and be honest with yourself.' },
 ];
 
+export const STAFF = [
+  { title: 'Check in on your people', text: 'Who on staff seems stretched thin today? A quick hello or "how are you holding up?" goes a long way.' },
+  { title: 'Notice the quiet ones', text: 'Look for the signs people do not say out loud: going quiet, skipping lunch, seeming short or tired, staying late every day. A kind word helps.' },
+  { title: 'A hallway hello', text: 'On your next walk, stop by one classroom just to say hi, with no agenda. People notice when you notice them.' },
+  { title: 'Who needs a lift?', text: 'Is anyone carrying extra this week, like covering classes or handling a tough group? A thank-you or a little help can mean a lot.' },
+  { title: 'Read the room', text: 'Body language tells you a lot: crossed arms, a sigh, a forced smile. If something seems off, a gentle "you doing okay?" is enough.' },
+];
+
 const pad = (n) => String(n).padStart(2, '0');
 const dateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const toMin = (t) => { const [h, m] = (t || '0:0').split(':').map(Number); return h * 60 + m; };
@@ -97,7 +106,7 @@ export function dueNudge(now, saved, state = {}) {
   if (state.snooze && now.getTime() >= state.snooze.at) {
     const key = `${today}-snoozed-${state.snooze.at}`;
     if (shown[state.snooze.type] !== key) {
-      const list = state.snooze.type === 'lunch' ? LUNCH : state.snooze.type === 'me' ? ME : WATER;
+      const list = { lunch: LUNCH, me: ME, staff: STAFF }[state.snooze.type] || WATER;
       return { type: state.snooze.type, key, prompt: pick(list, key) };
     }
   }
@@ -110,6 +119,10 @@ export function dueNudge(now, saved, state = {}) {
   if (p.me.enabled) {
     const t = toMin(p.me.time);
     if (mins >= t && mins < t + 30 && !String(shown.me || '').startsWith(today)) return { type: 'me', key: today, prompt: pick(ME, today) };
+  }
+  if (p.staff.enabled) {
+    const t = toMin(p.staff.time);
+    if (mins >= t && mins < t + 30 && !String(shown.staff || '').startsWith(today)) return { type: 'staff', key: today, prompt: pick(STAFF, today) };
   }
   if (p.water.enabled && p.water.everyHours > 0) {
     const first = Math.max(p.startHour, 9) * 60 + 30;
