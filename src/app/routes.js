@@ -13,6 +13,7 @@ import Wins from '../modules/wins/Wins.svelte';
 import Tools from '../modules/tools/Tools.svelte';
 import ShoutOuts from '../modules/shoutouts/ShoutOuts.svelte';
 import Runbooks from '../modules/runbooks/Runbooks.svelte';
+import Templates from '../modules/templates/Templates.svelte';
 import Coverage from '../modules/coverage/Coverage.svelte';
 import Duties from '../modules/duties/Duties.svelte';
 
@@ -28,6 +29,7 @@ export const ROUTES = [
   { path: 'perspective', label: 'Perspective', icon: 'perspective', component: Perspective },
   { path: 'settings', label: 'Settings', icon: 'settings', component: Settings },
   // Tools
+  { path: 'templates', tool: true, label: 'Email templates', icon: 'mail', blurb: 'Fill-in-the-blank emails for families, teachers and staff. Copy or open in Mail.', component: Templates },
   { path: 'shout-outs', tool: true, label: 'Shout-outs', icon: 'star', blurb: 'Notice and celebrate good things. Make a card to print or hand over.', component: ShoutOuts },
   { path: 'coverage', tool: true, label: 'Absences and coverage', icon: 'users', blurb: 'Who is out, who is covering, and a fair way to spread coverage.', component: Coverage },
   { path: 'duties', tool: true, label: 'Duties and assignments', icon: 'rotate', blurb: 'Duty rotations that fill themselves in, and roles for events.', component: Duties },

@@ -497,3 +497,33 @@ test('tools: staff, coverage and duty rotations', async ({ page }) => {
   await expect(row).toContainText('Morning drop-off');
   await expect(row.locator('td')).toHaveText(['Ms. Rivera', 'Ms. Rivera', '', 'Ms. Rivera', 'Ms. Rivera']);
 });
+
+test('email templates fill in and copy, and can be edited', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await open(page, '/#/templates');
+  await expect(page.locator('.tpl-card')).toHaveCount(10);
+  await page.getByRole('button', { name: 'Families' }).click();
+  await expect(page.locator('.tpl-card')).toHaveCount(4);
+  await page.locator('.tpl-card', { hasText: 'Positive note home' }).getByRole('button', { name: 'Use' }).click();
+  await page.getByLabel('Parent name').fill('Ms. Lopez');
+  await page.getByLabel('Student first name').fill('Mia');
+  await page.getByLabel('What they did well').fill('helped a new classmate find the library');
+  await expect(page.locator('.tpl-subject')).toHaveText('Some good news about Mia');
+  await expect(page.locator('.tpl-body')).toContainText('Hello Ms. Lopez,');
+  await expect(page.locator('.tpl-body')).toContainText('Today Mia helped a new classmate find the library.');
+  await expect(page.getByRole('link', { name: 'Open in Mail' })).toHaveAttribute('href', /^mailto:\?subject=Some%20good%20news%20about%20Mia&body=/);
+  await page.getByRole('button', { name: 'Copy' }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Subject: Some good news about Mia');
+  // Nothing typed into a draft is stored
+  const stored = await page.evaluate(() => new Promise((res) => { const r = indexedDB.open('vice-principal-hub'); r.onsuccess = () => { const q = r.result.transaction('templates').objectStore('templates').getAll(); q.onsuccess = () => res(JSON.stringify(q.result)); }; }));
+  expect(stored).not.toContain('Mia');
+  // Add her own
+  await page.getByRole('button', { name: '+ New template' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Book fair volunteers');
+  await page.getByLabel('Message').fill('Hi [Name], thank you for helping at the book fair!');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'All', exact: true }).click();
+  await expect(page.locator('.tpl-card')).toHaveCount(11);
+  await page.reload();
+  await expect(page.locator('.tpl-card')).toHaveCount(11); // starters are not added twice
+});
