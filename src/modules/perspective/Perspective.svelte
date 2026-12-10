@@ -24,7 +24,7 @@
 </script>
 
 <h1>A Little Perspective</h1>
-<p class="muted">A new reminder appears on your dashboard each day. Save the ones worth keeping.</p>
+<p class="muted">A new reminder appears on your dashboard each day: encouragement, a little humor, philosophy to ponder, and proverbs from China and Japan. Save the ones worth keeping.</p>
 
 <div class="toolbar">
   <div class="tabs" role="tablist">
@@ -47,7 +47,11 @@
   <ul class="msg-list">
     {#each list as { m, date }, i (m.id + (date || '') + i)}
       <li class="card msg">
-        <blockquote>{m.text}</blockquote>
+        <div>
+          <blockquote>{m.text}</blockquote>
+          {#if m.source}<p class="msg-source">{m.source}</p>{/if}
+          {#if m.reflect}<p class="msg-reflect"><strong>Think about today:</strong> {m.reflect}</p>{/if}
+        </div>
         <div class="row small muted">
           <span>{CATEGORIES[m.category]}{date ? ` · ${formatShortDate(date)}` : ''}</span>
           <button class="link" aria-pressed={favorites.includes(m.id)} aria-label={favorites.includes(m.id) ? 'Remove from favorites' : 'Save to favorites'} onclick={() => toggleFavorite(m.id)}>{favorites.includes(m.id) ? '♥' : '♡'}</button>

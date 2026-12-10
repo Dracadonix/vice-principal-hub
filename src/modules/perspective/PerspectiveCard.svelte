@@ -21,6 +21,8 @@
       <span class="small muted">{CATEGORIES[message.category]}</span>
     </div>
     <blockquote>{message.text}</blockquote>
+    {#if message.source}<p class="msg-source">{message.source}</p>{/if}
+    {#if message.reflect}<p class="msg-reflect"><strong>Think about today:</strong> {message.reflect}</p>{/if}
     <div class="row">
       <button class="link" aria-pressed={isFav} onclick={() => toggleFavorite(message.id)}>{isFav ? '♥ Saved to favorites' : '♡ Save to favorites'}</button>
       <button class="link" onclick={() => go('perspective')}>Browse more</button>

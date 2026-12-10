@@ -63,6 +63,19 @@ test('any weekday schedule can be previewed', async ({ page }) => {
   await expect(page.locator('.track').first()).toContainText('Block 1');
 });
 
+test('a mindful moment appears at the top of the hour', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-10T10:01:00-08:00') });
+  await page.goto('/');
+  await expect(page.getByText('A mindful moment')).toBeVisible();
+  await page.getByRole('button', { name: 'Breathe with me' }).click();
+  await page.screenshot({ path: 'test-results/screens/mindful.png' });
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByText('A mindful moment')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.hero-campus')).toBeVisible();
+  await expect(page.getByText('A mindful moment')).toHaveCount(0); // once per hour
+});
+
 test('one-day campus override changes today only', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: "Change today's campus" }).click();

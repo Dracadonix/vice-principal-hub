@@ -9,6 +9,7 @@
   import { ROUTES, resolveRoute } from './app/routes.js';
   import Toasts from './ui/Toasts.svelte';
   import Icon from './ui/Icon.svelte';
+  import MindfulMoment from './modules/mindful/MindfulMoment.svelte';
 
   let ready = $state(false);
   let failed = $state('');
@@ -103,4 +104,5 @@
   </main>
 </div>
 
+{#if ready}<MindfulMoment />{/if}
 <Toasts />

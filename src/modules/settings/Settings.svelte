@@ -7,12 +7,22 @@
   import { app, toast } from '../../app/state.svelte.js';
   import { newId } from '../../data/repo.js';
   import Backup from './Backup.svelte';
+  import { DEFAULT_MINDFUL_PREFS } from '../mindful/mindful.js';
 
   let { pattern, overrides } = $props();
 
   const DAYS = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']];
   const profileQ = liveQuery(() => db.meta.get('profile'));
   const schedulesQ = liveQuery(() => db.bellSchedules.toArray());
+
+  const mindfulQ = liveQuery(() => db.meta.get('mindfulPrefs'));
+  const mindful = $derived({ ...DEFAULT_MINDFUL_PREFS, ...($mindfulQ?.value || {}) });
+  async function setMindful(patch) {
+    await setMeta('mindfulPrefs', { ...mindful, ...patch });
+    toast('Mindful moments updated.');
+  }
+  const HOURS = Array.from({ length: 15 }, (_, i) => i + 6);
+  const hourLabel = (h) => `${((h + 11) % 12) + 1}:00 ${h >= 12 ? 'PM' : 'AM'}`;
 
   let name = $state('');
   let nameLoaded = false;
@@ -166,6 +176,27 @@
         <button type="button" class="btn danger push" onclick={deleteSchedule}>Delete</button>
       </div>
     </form>
+  {/if}
+</section>
+
+<section class="card">
+  <h2>Mindful moments</h2>
+  <p class="small muted">A short breathing or reset prompt at the top of each hour while the app is open on screen.</p>
+  <label class="radio"><input type="checkbox" checked={mindful.enabled} onchange={(e) => setMindful({ enabled: e.target.checked })} /> Show hourly mindful moments</label>
+  {#if mindful.enabled}
+    <div class="row wrap">
+      <label>From
+        <select value={mindful.startHour} onchange={(e) => setMindful({ startHour: Number(e.target.value) })}>
+          {#each HOURS as h}<option value={h}>{hourLabel(h)}</option>{/each}
+        </select>
+      </label>
+      <label>Through
+        <select value={mindful.endHour} onchange={(e) => setMindful({ endHour: Number(e.target.value) })}>
+          {#each HOURS as h}<option value={h}>{hourLabel(h)}</option>{/each}
+        </select>
+      </label>
+    </div>
+    <label class="radio"><input type="checkbox" checked={mindful.weekdaysOnly} onchange={(e) => setMindful({ weekdaysOnly: e.target.checked })} /> School days only (Monday to Friday)</label>
   {/if}
 </section>
 

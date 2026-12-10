@@ -352,3 +352,22 @@ blockquote { font-family: var(--serif); font-size: 1.2rem; line-height: 1.5; mar
 .now-tag, .next-tag { margin-left: 8px; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; vertical-align: middle; }
 .now-tag { background: rgba(255,255,255,0.22); }
 .next-tag { background: var(--accent); color: #fff; }
+
+.msg-source { font-size: 0.85rem; color: var(--muted); font-style: italic; margin: -2px 0 8px; }
+.msg-reflect { font-size: 0.92rem; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent-soft) 70%, white); border-left: 3px solid var(--accent); }
+.msg-reflect strong { color: var(--accent); }
+
+/* Mindful moment */
+.mindful {
+  position: fixed; right: 24px; bottom: 24px; z-index: 40; width: min(380px, calc(100% - 32px));
+  background: var(--surface); border-radius: 20px; padding: 20px 22px; box-shadow: 0 18px 50px rgba(0,0,0,0.18);
+  border-top: 5px solid var(--accent);
+}
+.mindful h2 { font-family: var(--serif); font-size: 1.35rem; color: var(--accent); }
+.mindful-kicker { margin: 0; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; color: var(--muted); }
+.breath { display: grid; place-items: center; height: 120px; }
+.breath span { width: 40px; height: 40px; border-radius: 50%; background: var(--accent-soft); border: 3px solid var(--accent); animation: breathe 10s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { transform: scale(1); } 40% { transform: scale(2.4); } 50% { transform: scale(2.4); } }
+.breath-label { text-align: center; }
+@media (max-width: 640px) { .mindful { right: 16px; bottom: 96px; } }
+@media (prefers-reduced-motion: reduce) { .breath span { animation: none; transform: scale(1.8); } }
