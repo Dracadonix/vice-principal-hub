@@ -6,7 +6,7 @@ import Dexie from 'dexie';
 // The internal name stays as-is so existing data keeps loading after the
 // app was renamed to Assistant Principal Assistant.
 export const DB_NAME = 'vice-principal-hub';
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export const db = new Dexie(DB_NAME);
 
@@ -66,12 +66,18 @@ db.version(3).stores({
   meetings: 'id, date, campus',
 });
 
+// Version 4 adds the wins jar.
+db.version(4).stores({
+  // Small good moments she wants to remember: { text, date, campus }
+  wins: 'id, date, campus',
+});
+
 /** Tables included in a normal backup, in restore order. */
 export const BACKUP_TABLES = [
   'tasks', 'commitments', 'bellSchedules', 'dayOverrides', 'meta',
   'specialDays', 'walkthroughs', 'checkIns', 'dayResets', 'alertStates',
   'shoutOuts', 'runbooks', 'drillLogs', 'staff', 'absences', 'duties',
-  'resources', 'bookings', 'templates', 'rosters', 'meetings',
+  'resources', 'bookings', 'templates', 'rosters', 'meetings', 'wins',
 ];
 
 /** Schema version in which each table first appeared (older backups lack later tables). */
@@ -79,5 +85,5 @@ export const TABLE_SINCE = {
   tasks: 1, commitments: 1, bellSchedules: 1, dayOverrides: 1, meta: 1,
   specialDays: 2, walkthroughs: 2, checkIns: 2, dayResets: 2, alertStates: 2,
   shoutOuts: 3, runbooks: 3, drillLogs: 3, staff: 3, absences: 3, duties: 3,
-  resources: 3, bookings: 3, templates: 3, rosters: 3, meetings: 3,
+  resources: 3, bookings: 3, templates: 3, rosters: 3, meetings: 3, wins: 4,
 };

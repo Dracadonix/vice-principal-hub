@@ -8,7 +8,7 @@ import { evaluate, applyResponses, groupAlerts, DEFAULT_ALERT_PREFS } from '../a
 
 export const live = $state({
   tasks: [], commitments: [], schedules: [], overrides: [], specialDays: [],
-  walkthroughs: [], dayResets: [], alertStates: [], meta: {},
+  walkthroughs: [], dayResets: [], alertStates: [], wins: [], meta: {},
 });
 
 let started = false;
@@ -23,6 +23,7 @@ export function startLive() {
   bind('specialDays', () => db.specialDays.toArray());
   bind('walkthroughs', () => db.walkthroughs.toArray());
   bind('dayResets', () => db.dayResets.toArray());
+  bind('wins', () => db.wins.toArray());
   bind('alertStates', () => db.alertStates.toArray());
   bind('meta', async () => Object.fromEntries((await db.meta.toArray()).map((r) => [r.key, r.value])));
 }

@@ -9,6 +9,7 @@ import CheckIn from '../modules/checkin/CheckIn.svelte';
 import Reset from '../modules/reset/Reset.svelte';
 import Perspective from '../modules/perspective/Perspective.svelte';
 import Settings from '../modules/settings/Settings.svelte';
+import Wins from '../modules/wins/Wins.svelte';
 import Tools from '../modules/tools/Tools.svelte';
 import ShoutOuts from '../modules/shoutouts/ShoutOuts.svelte';
 import Runbooks from '../modules/runbooks/Runbooks.svelte';
@@ -20,6 +21,7 @@ export const ROUTES = [
   { path: 'walkthroughs', label: 'Walkthroughs', icon: 'clipboard', component: Walkthroughs },
   { path: 'check-in', phone: true, label: 'Check-In', icon: 'smile', component: CheckIn },
   { path: 'reset', label: 'Day Reset', icon: 'moon', component: Reset },
+  { path: 'wins', label: 'Wins Jar', icon: 'jar', component: Wins },
   { path: 'tools', label: 'Tools', icon: 'grid', component: Tools },
   { path: 'perspective', label: 'Perspective', icon: 'perspective', component: Perspective },
   { path: 'settings', label: 'Settings', icon: 'settings', component: Settings },

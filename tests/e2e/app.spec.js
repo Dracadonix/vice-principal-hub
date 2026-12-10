@@ -384,3 +384,41 @@ test('tools: shout-outs and drill runbooks', async ({ page }) => {
   await fire.getByText('Drill log (1)').click();
   await expect(fire).toContainText('1/8 steps · Gate by the field was stuck');
 });
+
+test('lunch nudge can be put off for 15 minutes', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-10T12:31:00-08:00') });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: /Lunch|Time to eat/ })).toBeVisible();
+  await page.getByRole('button', { name: 'In 15 minutes' }).click();
+  await expect(page.locator('.mindful')).toHaveCount(0);
+  await page.clock.runFor(16 * 60 * 1000);
+  await expect(page.locator('.mindful.nudge-lunch')).toBeVisible();
+  await page.getByRole('button', { name: 'Eating now' }).click();
+  await page.reload();
+  await expect(page.locator('.hero-campus')).toBeVisible();
+  await expect(page.locator('.mindful')).toHaveCount(0);
+});
+
+test('wins jar collects wins and brings one back on a busy day', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-20T15:40:00-08:00') });
+  await page.goto('/#/wins');
+  await page.getByLabel('A win from today').fill('The whole 2nd grade sang for the assembly');
+  await page.getByRole('button', { name: 'Add a win' }).click();
+  await expect(page.getByText('1 win in the jar')).toBeVisible();
+  await page.goto('/#/reset');
+  await page.getByLabel('One win from today').fill('A shy kid said hi');
+  await page.getByRole('button', { name: 'Add to jar' }).click();
+  await page.goto('/#/wins');
+  await expect(page.getByText('2 wins in the jar')).toBeVisible();
+  await page.getByRole('button', { name: 'Pull one out of the jar' }).click();
+  await expect(page.locator('.win-slip')).toBeVisible();
+  // Weeks later, with something overdue, a win comes back on the dashboard
+  await page.clock.setFixedTime(new Date('2026-12-10T09:05:00-08:00'));
+  await page.goto('/#/tasks/new');
+  await page.reload();
+  await page.getByLabel('Title').fill('Overdue report');
+  await page.getByLabel('Due date').fill('2026-12-01');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.goto('/#/dashboard');
+  await expect(page.locator('.win-remember')).toBeVisible();
+});

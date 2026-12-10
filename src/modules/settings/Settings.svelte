@@ -7,7 +7,7 @@
   import { app, toast } from '../../app/state.svelte.js';
   import { newId } from '../../data/repo.js';
   import Backup from './Backup.svelte';
-  import { DEFAULT_MINDFUL_PREFS } from '../mindful/mindful.js';
+  import { DEFAULT_MINDFUL_PREFS, nudgePrefs } from '../mindful/mindful.js';
   import { DEFAULT_ALERT_PREFS } from '../../awareness/engine.js';
   import { clearAlertResponses } from '../../data/repo.js';
 
@@ -18,10 +18,10 @@
   const schedulesQ = liveQuery(() => db.bellSchedules.toArray());
 
   const mindfulQ = liveQuery(() => db.meta.get('mindfulPrefs'));
-  const mindful = $derived({ ...DEFAULT_MINDFUL_PREFS, ...($mindfulQ?.value || {}) });
+  const mindful = $derived(nudgePrefs($mindfulQ?.value || {}));
   async function setMindful(patch) {
     await setMeta('mindfulPrefs', { ...mindful, ...patch });
-    toast('Mindful moments updated.');
+    toast('Nudges updated.');
   }
   const HOURS = Array.from({ length: 15 }, (_, i) => i + 6);
   const hourLabel = (h) => `${((h + 11) % 12) + 1}:00 ${h >= 12 ? 'PM' : 'AM'}`;
@@ -221,8 +221,8 @@
 </section>
 
 <section class="card">
-  <h2>Mindful moments</h2>
-  <p class="small muted">A short breathing or reset prompt at the top of each hour while the app is open on screen.</p>
+  <h2>Mindful moments and nudges</h2>
+  <p class="small muted">Gentle reminders that appear while the app is open on screen. Only one shows at a time, at least 20 minutes apart.</p>
   <label class="radio"><input type="checkbox" checked={mindful.enabled} onchange={(e) => setMindful({ enabled: e.target.checked })} /> Show hourly mindful moments</label>
   {#if mindful.enabled}
     <div class="row wrap">
@@ -237,8 +237,28 @@
         </select>
       </label>
     </div>
-    <label class="radio"><input type="checkbox" checked={mindful.weekdaysOnly} onchange={(e) => setMindful({ weekdaysOnly: e.target.checked })} /> School days only (Monday to Friday)</label>
   {/if}
+  <label class="radio"><input type="checkbox" checked={mindful.weekdaysOnly} onchange={(e) => setMindful({ weekdaysOnly: e.target.checked })} /> School days only (Monday to Friday)</label>
+  <div class="nudge-settings">
+    <div class="row wrap">
+      <label class="radio"><input type="checkbox" checked={mindful.water.enabled} onchange={(e) => setMindful({ water: { ...mindful.water, enabled: e.target.checked } })} /> Water reminders</label>
+      {#if mindful.water.enabled}
+        <label>Every
+          <select value={mindful.water.everyHours} onchange={(e) => setMindful({ water: { ...mindful.water, everyHours: Number(e.target.value) } })}>
+            <option value={1}>hour</option><option value={2}>2 hours</option><option value={3}>3 hours</option>
+          </select>
+        </label>
+      {/if}
+    </div>
+    <div class="row wrap">
+      <label class="radio"><input type="checkbox" checked={mindful.lunch.enabled} onchange={(e) => setMindful({ lunch: { ...mindful.lunch, enabled: e.target.checked } })} /> Lunch nudge</label>
+      {#if mindful.lunch.enabled}<label>At<input type="time" value={mindful.lunch.time} onchange={(e) => setMindful({ lunch: { ...mindful.lunch, time: e.target.value } })} /></label>{/if}
+    </div>
+    <div class="row wrap">
+      <label class="radio"><input type="checkbox" checked={mindful.me.enabled} onchange={(e) => setMindful({ me: { ...mindful.me, enabled: e.target.checked } })} /> A moment for yourself</label>
+      {#if mindful.me.enabled}<label>At<input type="time" value={mindful.me.time} onchange={(e) => setMindful({ me: { ...mindful.me, time: e.target.value } })} /></label>{/if}
+    </div>
+  </div>
 </section>
 
 <Backup />

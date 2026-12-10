@@ -8,10 +8,10 @@ export const APP_ID = 'vice-principal-hub';
 export const FORMAT_VERSION = 1;
 
 const CAMPUS_TABLES = ['tasks', 'commitments', 'specialDays', 'walkthroughs'];
-const V3_TABLES = ['shoutOuts', 'runbooks', 'drillLogs', 'staff', 'absences', 'duties', 'resources', 'bookings', 'templates', 'rosters', 'meetings'];
+const V3_TABLES = ['shoutOuts', 'runbooks', 'drillLogs', 'staff', 'absences', 'duties', 'resources', 'bookings', 'templates', 'rosters', 'meetings', 'wins'];
 const ID_TABLES = ['tasks', 'commitments', 'bellSchedules', 'specialDays', 'walkthroughs', 'checkIns', ...V3_TABLES];
 const V3_CAMPUS = V3_TABLES.filter((t) => t !== 'templates');
-const V3_DATED = ['shoutOuts', 'drillLogs', 'absences', 'bookings', 'meetings'];
+const V3_DATED = ['shoutOuts', 'drillLogs', 'absences', 'bookings', 'meetings', 'wins'];
 // [table, field, target table] — a link that must point at a record in the same backup.
 const LINKS = [
   ['drillLogs', 'runbookId', 'runbooks'], ['absences', 'staffId', 'staff'], ['bookings', 'resourceId', 'resources'],

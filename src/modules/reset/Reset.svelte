@@ -2,7 +2,7 @@
   import { liveQuery } from 'dexie';
   import { db } from '../../data/db.js';
   import { filterByView } from '../../data/campus.js';
-  import { saveTask, saveDayReset, closeDay, reopenDay } from '../../data/repo.js';
+  import { saveTask, saveDayReset, closeDay, reopenDay, saveIn } from '../../data/repo.js';
   import { formatLongDate } from '../../data/dates.js';
   import { app, toast, go } from '../../app/state.svelte.js';
   import CampusBadge from '../../ui/CampusBadge.svelte';
@@ -29,7 +29,16 @@
     else toast('Three is plenty. Unpick one first.');
   }
   async function saveDraft() { await saveDayReset(app.today, { thoughts, priorityTaskIds: [...priorities] }); toast('Saved. You can come back to this.'); }
+  let win = $state('');
+  async function saveWin() {
+    if (!win.trim()) return;
+    const campus = app.view === 'cottonwood' || app.view === 'idyllwild' ? app.view : 'shared';
+    await saveIn('wins', { text: win.trim(), date: app.today, campus }, { date: true });
+    win = '';
+    toast('Added to your wins jar.');
+  }
   async function close() {
+    await saveWin();
     await closeDay(app.today, { thoughts, priorityTaskIds: [...priorities] });
     toast('Day closed. Rest well.');
     go('dashboard');
@@ -60,6 +69,16 @@
   <h2><span class="step-n">1</span> Get it out of your head</h2>
   <label class="sr-only" for="reset-thoughts">Thoughts from today</label>
   <textarea id="reset-thoughts" rows="4" bind:value={thoughts} placeholder="Anything still rattling around? Write it here so you don't have to carry it home."></textarea>
+</section>
+
+<section class="card reset-step">
+  <h2><span class="step-n">♥</span> One win from today</h2>
+  <p class="small muted">Something that went right, however small. It goes in your wins jar.</p>
+  <div class="wins-add">
+    <label class="sr-only" for="reset-win">One win from today</label>
+    <input id="reset-win" bind:value={win} placeholder="e.g. Room 6 lined up perfectly after recess" />
+    <button class="btn" onclick={saveWin} disabled={!win.trim()}>Add to jar</button>
+  </div>
 </section>
 
 <section class="card reset-step">

@@ -534,3 +534,20 @@ label.check { display: flex; align-items: center; gap: 8px; flex-direction: row;
   .print-area { position: absolute; left: 0; top: 0; box-shadow: none; }
   .no-print { display: none !important; }
 }
+/* Wins jar */
+.wins-hero { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
+.wins-hero-text { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.wins-count { font-family: var(--serif); font-size: 1.5rem; margin: 0; }
+.wins-add { display: flex; gap: 8px; width: 100%; flex-wrap: wrap; }
+.wins-add input { flex: 1; min-width: 200px; }
+.win-slip { background: #fff8e8; border: 1px dashed #e5c77a; transform: rotate(-0.6deg); }
+.win-text { font-family: var(--serif); font-size: 1.3rem; margin: 4px 0 8px; }
+.wins-list li { display: flex; gap: 12px; align-items: center; padding: 14px 18px; margin-bottom: 8px; }
+.wins-list li > div { flex: 1; }
+.win-line { margin: 0 0 2px; }
+.win-remember { display: flex; gap: 16px; align-items: center; background: #fffaf0; }
+.win-remember .win-text { font-size: 1.15rem; }
+.nudge-settings { display: grid; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.mindful.nudge-water { border-top-color: #4a90c2; }
+.mindful.nudge-lunch { border-top-color: #d98b3a; }
+.mindful.nudge-me { border-top-color: #9b6bb5; }

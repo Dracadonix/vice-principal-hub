@@ -54,6 +54,8 @@
     <path d="M7 4h10a2 2 0 0 1 2 2v14l-3-2-3 2-3-2-3 2V6a2 2 0 0 1 2-2zM9 9h6M9 13h4" />
   {:else if name === 'chart'}
     <path d="M4 20h16M7 16v-5M12 16V7M17 16v-8" />
+  {:else if name === 'jar'}
+    <path d="M8 3.5h8M9 3.5v3c-2.5 1.2-4 3.2-4 6V18a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 18v-5.5c0-2.8-1.5-4.8-4-6v-3" /><path d="M9 13.5l2 .8M13 15.5l2-1" />
   {:else if name === 'chevron'}
     <path d="M6 9l6 6 6-6" />
   {:else if name === 'plus'}

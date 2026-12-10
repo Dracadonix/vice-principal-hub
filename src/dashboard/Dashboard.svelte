@@ -11,6 +11,8 @@
   import { app, toast, go } from '../app/state.svelte.js';
   import CampusBadge from '../ui/CampusBadge.svelte';
   import Icon from '../ui/Icon.svelte';
+  import WinsJar from '../modules/wins/WinsJar.svelte';
+  import { winForToday, isBusyDay } from '../modules/wins/wins.js';
   import PerspectiveCard from '../modules/perspective/PerspectiveCard.svelte';
 
   let { pattern, overrides } = $props();
@@ -67,6 +69,10 @@
   const tomorrowPriorities = $derived((todayReset?.priorityTaskIds || []).map((id) => live.tasks.find((t) => t.id === id)).filter(Boolean));
   let peek = $state(false);
   $effect(() => { if (!dayClosed) peek = false; });
+
+  // Wins jar: on busy or hard days, bring back a past win.
+  const busy = $derived(isBusyDay(briefing));
+  const rememberWin = $derived(busy ? winForToday(live.wins, app.today) : null);
 
   let showOverride = $state(false);
   async function changeToday(e) {
@@ -127,6 +133,16 @@
 </section>
 
 <PerspectiveCard />
+
+{#if rememberWin}
+  <section class="card win-remember" aria-label="From your wins jar">
+    <WinsJar count={live.wins.length} size={56} />
+    <div>
+      <p class="small muted">Busy day. Here's one from your wins jar, {formatLongDate(rememberWin.date)}:</p>
+      <p class="win-text">{rememberWin.text}</p>
+    </div>
+  </section>
+{/if}
 
 {#if dayClosed}
   <section class="card day-closed" aria-labelledby="closed-h">

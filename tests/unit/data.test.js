@@ -226,7 +226,7 @@ describe('tool records (schema v3)', () => {
     await saveIn('drillLogs', { campus: 'idyllwild', date: '2026-12-10', runbookId: rb.id, durationSec: 300 }, { date: true });
     await saveIn('shoutOuts', { campus: 'cottonwood', date: '2026-12-10', to: 'Room 4', toType: 'class', message: 'Great job' }, { date: true });
     const file = await buildBackup();
-    expect(file.schemaVersion).toBe(3);
+    expect(file.schemaVersion).toBe(4);
     expect(validateBackup(file).ok).toBe(true);
     const bad = JSON.parse(JSON.stringify(file));
     bad.data.drillLogs[0].runbookId = 'gone';
@@ -234,7 +234,7 @@ describe('tool records (schema v3)', () => {
     // a version 2 backup (without the new sections) still restores
     const old = JSON.parse(JSON.stringify(file));
     old.schemaVersion = 2;
-    for (const t of ['shoutOuts', 'runbooks', 'drillLogs', 'staff', 'absences', 'duties', 'resources', 'bookings', 'templates', 'rosters', 'meetings']) delete old.data[t];
+    for (const t of ['shoutOuts', 'runbooks', 'drillLogs', 'staff', 'absences', 'duties', 'resources', 'bookings', 'templates', 'rosters', 'meetings', 'wins']) delete old.data[t];
     expect(validateBackup(old).ok).toBe(true);
   });
 });
