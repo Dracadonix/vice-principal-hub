@@ -674,3 +674,4 @@ p.center { text-align: center; }
 .slip-blank.short { min-width: 80px; }
 .slip-sign { text-align: right; font-size: 0.8rem; color: var(--muted); margin-top: 8px !important; }
 @media print { .slips { max-width: none; width: 100%; } .slip { break-inside: avoid; height: 2.5in; } }
+.cert-sign { min-width: 200px; }

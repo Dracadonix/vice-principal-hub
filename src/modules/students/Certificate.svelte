@@ -44,7 +44,7 @@
     <p class="cert-reason">{reason}</p>
     {#if note}<p class="cert-note">{note}</p>{/if}
     <p class="cert-small">Please give them a high five! 🙌</p>
-    <div class="cert-foot"><span>{formatLongDate(app.today)}</span><span>{signed || line}<br /><small>Assistant Principal</small></span></div>
+    <div class="cert-foot"><span>{formatLongDate(app.today)}</span><span class="cert-sign">{signed || "\u00a0"}<br /><small>Assistant Principal</small></span></div>
   </div>
 {:else}
   <div class="slips print-area" aria-label="Good news slips">
