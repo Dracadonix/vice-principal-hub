@@ -28,6 +28,12 @@ async function allRecords(page) {
 test('dashboard answers where she is and shows the briefing', async ({ page }) => {
   await open(page);
   await expect(page.getByRole('heading', { name: /Good morning/ })).toBeVisible();
+  await expect(page.locator('.pinned-note')).toContainText('"Happy Birthday Mom, I love you, Hope this helps"');
+  await expect(page.locator('.pinned-note')).toContainText('-Caden');
+  for (const v of ['Idyllwild', 'Both Campuses', 'Cottonwood']) {
+    await page.getByRole('radio', { name: v }).click();
+    await expect(page.locator('.pinned-note')).toBeVisible();
+  }
   await expect(page.locator('.hero-campus')).toHaveText('Cottonwood');
   await expect(page.getByText('A Little Perspective')).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Cottonwood' })).toHaveAttribute('aria-checked', 'true');
@@ -117,6 +123,36 @@ test('records persist, filter by campus, and the view never changes them', async
   await page.goto('/#/dashboard');
   await expect(page.getByText('Overdue: CW task')).toBeVisible();
   await expect(page.getByText('Overdue: IW task')).toBeVisible();
+});
+
+test('alerts can be snoozed, dismissed and handled without changing the task', async ({ page }) => {
+  await open(page, '/#/tasks');
+  await page.getByRole('button', { name: '+ New task' }).click();
+  await page.getByLabel('Title').fill('Order library books');
+  await page.locator('#task-campus').selectOption('cottonwood');
+  await page.getByLabel('Due date').fill('2026-12-01');
+  await page.getByRole('button', { name: 'Save' }).click();
+  const before = await allRecords(page);
+  await page.goto('/#/dashboard');
+  await expect(page.locator('.bell-count')).toHaveText('1');
+  const item = page.locator('.alert', { hasText: 'Overdue: Order library books' });
+  await item.getByRole('button', { name: /Options for/ }).click();
+  await item.getByRole('button', { name: /Snooze/ }).click();
+  await expect(page.getByText('Overdue: Order library books')).toHaveCount(0);
+  await expect(page.locator('.hidden-note')).toContainText('1 snoozed or dismissed');
+  await page.clock.fastForward('01:05:00');
+  await page.reload();
+  await expect(page.getByText('Overdue: Order library books')).toBeVisible();
+  await page.locator('.alert', { hasText: 'Order library books' }).getByRole('button', { name: /Options for/ }).click();
+  await page.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(page.getByText('Overdue: Order library books')).toHaveCount(0);
+  expect(await allRecords(page)).toEqual(before); // the task itself was never touched
+  // Editing the task's due date brings the alert back, updated.
+  await page.goto(`/#/tasks/${before.tasks[0].id}`);
+  await page.getByLabel('Due date').fill('2026-12-03');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.goto('/#/dashboard');
+  await expect(page.getByText('Overdue: Order library books')).toBeVisible();
 });
 
 test('no Kind Words anywhere in the recipient app', async ({ page }) => {

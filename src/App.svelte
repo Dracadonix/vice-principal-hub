@@ -10,6 +10,8 @@
   import Toasts from './ui/Toasts.svelte';
   import Icon from './ui/Icon.svelte';
   import MindfulMoment from './modules/mindful/MindfulMoment.svelte';
+  import { startLive, computeBriefing } from './app/live.svelte.js';
+  startLive();
 
   let ready = $state(false);
   let failed = $state('');
@@ -53,6 +55,7 @@
   const pattern = $derived($patternQ?.value || DEFAULT_PATTERN);
   const overrides = $derived($overridesQ || []);
   const Page = $derived(current.route.component);
+  const attention = $derived(ready ? computeBriefing(app.today, app.nowMin, app.view || 'both').groups.needsAttention.length : 0);
 
   // Campus color theme follows the selected view (display only).
   $effect(() => {
@@ -72,6 +75,9 @@
         <div class="brand-date">{formatLongDate(app.today)}</div>
       </div>
     </div>
+    <a class="bell-link" href="#/dashboard" aria-label="{attention} items need attention">
+      <Icon name="bell" size={22} />{#if attention}<span class="bell-count">{attention}</span>{/if}
+    </a>
     <div class="view-switch" role="radiogroup" aria-label="Campus view">
       {#each VIEWS as v}
         <button

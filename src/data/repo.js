@@ -88,3 +88,15 @@ export async function getMeta(key, fallback = null) {
 export async function setMeta(key, value) {
   await db.meta.put({ key, value });
 }
+
+// ---- Alert responses (never touch the record the alert is about) ----
+export async function respondToAlert(alert, status, minutes = 60) {
+  if (!['dismissed', 'snoozed', 'resolved'].includes(status)) throw new Error('Unknown response.');
+  const row = { key: alert.key, status, fingerprint: alert.fingerprint, at: new Date().toISOString() };
+  if (status === 'snoozed') row.until = new Date(Date.now() + minutes * 60000).toISOString();
+  await db.alertStates.put(row);
+}
+
+export async function clearAlertResponses() {
+  await db.alertStates.clear();
+}

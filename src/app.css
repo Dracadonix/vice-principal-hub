@@ -371,3 +371,30 @@ blockquote { font-family: var(--serif); font-size: 1.2rem; line-height: 1.5; mar
 .breath-label { text-align: center; }
 @media (max-width: 640px) { .mindful { right: 16px; bottom: 96px; } }
 @media (prefers-reduced-motion: reduce) { .breath span { animation: none; transform: scale(1.8); } }
+
+/* Alerts */
+.alert-row { display: flex; align-items: center; gap: 2px; }
+.alert-row .brief-item { flex: 1; min-width: 0; }
+.alert.sev-3 .brief-text { font-weight: 600; }
+.alert-detail { display: block; font-size: 0.82rem; color: var(--muted); font-weight: 400; }
+.more { font: inherit; font-size: 1.2rem; line-height: 1; border: 0; background: none; color: var(--muted); width: 40px; height: 40px; border-radius: 10px; cursor: pointer; flex: none; }
+.more:hover, .more[aria-expanded='true'] { background: #fff; color: var(--ink); }
+.alert-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 8px 10px; }
+.hidden-note { margin: 10px 0 0; }
+.special-note { margin: 0 0 10px; padding: 8px 12px; border-radius: 12px; background: var(--warn-soft); color: var(--warn); font-size: 0.92rem; }
+.special-note strong { color: var(--warn); }
+.bell-link { position: relative; margin-left: auto; color: var(--muted); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; }
+.bell-link:hover { background: var(--surface-2); color: var(--ink); }
+.bell-count { position: absolute; top: 4px; right: 2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--warn); color: #fff; font-size: 0.72rem; font-weight: 700; display: grid; place-items: center; }
+@media (max-width: 640px) { .bell-link { position: absolute; top: 12px; right: 14px; } }
+
+/* Pinned personal note */
+.pinned-note {
+  position: relative; margin-bottom: 16px; padding: 18px 24px 16px 64px; border-radius: 18px;
+  background: linear-gradient(135deg, #fff8f1, #fdeee6); border: 1px solid #f1d9c9;
+  box-shadow: var(--shadow);
+}
+.pinned-heart { position: absolute; left: 22px; top: 16px; font-size: 1.6rem; color: #c8574d; line-height: 1; }
+.pinned-text { font-family: var(--serif); font-size: 1.3rem; margin: 0; color: var(--ink); }
+.pinned-sign { margin: 4px 0 0; font-family: var(--serif); font-style: italic; color: #8a5a44; font-size: 1.05rem; }
+@media (max-width: 640px) { .pinned-note { padding: 16px 18px 14px 52px; } .pinned-heart { left: 16px; } .pinned-text { font-size: 1.12rem; } }

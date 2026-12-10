@@ -8,6 +8,8 @@
   import { newId } from '../../data/repo.js';
   import Backup from './Backup.svelte';
   import { DEFAULT_MINDFUL_PREFS } from '../mindful/mindful.js';
+  import { DEFAULT_ALERT_PREFS } from '../../awareness/engine.js';
+  import { clearAlertResponses } from '../../data/repo.js';
 
   let { pattern, overrides } = $props();
 
@@ -23,6 +25,23 @@
   }
   const HOURS = Array.from({ length: 15 }, (_, i) => i + 6);
   const hourLabel = (h) => `${((h + 11) % 12) + 1}:00 ${h >= 12 ? 'PM' : 'AM'}`;
+
+  const alertQ = liveQuery(() => db.meta.get('alertPrefs'));
+  const ap = $derived({ ...DEFAULT_ALERT_PREFS, ...($alertQ?.value || {}), categories: { ...DEFAULT_ALERT_PREFS.categories, ...($alertQ?.value?.categories || {}) } });
+  async function setAlert(patch) {
+    await setMeta('alertPrefs', { ...ap, ...patch });
+    toast('Briefing settings saved.');
+  }
+  const CATS = [['tasks', 'Tasks and priorities'], ['commitments', 'Meetings, events, overlaps and travel time'], ['schedule', 'Campus changes and special days'], ['followups', 'Follow-ups and lingering tasks'], ['backup', 'Backup reminders']];
+  const NUMS = [
+    ['commitmentLeadMin', '"Starts soon" warning (minutes before)', [10, 15, 30, 45, 60]],
+    ['snoozeMinutes', 'Default snooze (minutes)', [15, 30, 60, 120, 240]],
+    ['eventLookaheadDays', 'Look ahead (days)', [3, 5, 7, 14]],
+    ['lingerDays', 'Flag open tasks with no date after (days)', [7, 14, 21, 30]],
+    ['travelMinutes', 'Drive between campuses (minutes)', [30, 45, 60, 75, 90]],
+    ['backupDays', 'Backup reminder after (days)', [7, 14, 30]],
+    ['maxAttention', 'Needs attention shows at most', [3, 5, 8, 10]],
+  ];
 
   let name = $state('');
   let nameLoaded = false;
@@ -177,6 +196,28 @@
       </div>
     </form>
   {/if}
+</section>
+
+<section class="card">
+  <h2>Daily briefing and alerts</h2>
+  <p class="small muted">The Hub only points things out. It never changes, completes or deletes anything on its own.</p>
+  <div class="pattern">
+    {#each NUMS as [key, label, options]}
+      <label>{label}
+        <select value={ap[key]} onchange={(e) => setAlert({ [key]: Number(e.target.value) })}>
+          {#each options as o}<option value={o}>{o}</option>{/each}
+        </select>
+      </label>
+    {/each}
+  </div>
+  <fieldset>
+    <legend class="small">Show alerts about</legend>
+    {#each CATS as [key, label]}
+      <label class="radio"><input type="checkbox" checked={ap.categories[key]} onchange={(e) => setAlert({ categories: { ...ap.categories, [key]: e.target.checked } })} /> {label}</label>
+    {/each}
+    <label class="radio"><input type="checkbox" checked={ap.endOfDayReminder} onchange={(e) => setAlert({ endOfDayReminder: e.target.checked })} /> Suggest an End-of-Day Reset after the last bell</label>
+  </fieldset>
+  <button class="link" onclick={async () => { await clearAlertResponses(); toast('All snoozed and dismissed alerts are showing again.'); }}>Show all snoozed and dismissed alerts again</button>
 </section>
 
 <section class="card">

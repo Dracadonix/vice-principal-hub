@@ -4,7 +4,10 @@
   import { campusForDate, DAY_LABELS, VIEW_LABELS } from '../data/campus.js';
   import { addDays, formatTime, formatShortDate, formatLongDate, weekdayKey, toMinutes } from '../data/dates.js';
   import { setDayOverride, clearDayOverride } from '../data/repo.js';
-  import { buildBriefing, bellStatus, schedulesFor, nextTransition } from '../awareness/briefing.js';
+  import { bellStatus, nextTransition } from '../awareness/briefing.js';
+  import { daySchedule, SPECIAL_TYPES } from '../data/schedule.js';
+  import { live, startLive, computeBriefing, alertPrefs } from '../app/live.svelte.js';
+  import AlertItem from './AlertItem.svelte';
   import { app, toast, go } from '../app/state.svelte.js';
   import CampusBadge from '../ui/CampusBadge.svelte';
   import Icon from '../ui/Icon.svelte';
@@ -12,9 +15,7 @@
 
   let { pattern, overrides } = $props();
 
-  const tasksQ = liveQuery(() => db.tasks.toArray());
-  const commitmentsQ = liveQuery(() => db.commitments.toArray());
-  const schedulesQ = liveQuery(() => db.bellSchedules.toArray());
+  startLive();
   const profileQ = liveQuery(() => db.meta.get('profile'));
 
   const todayCampus = $derived(campusForDate(app.today, pattern, overrides));
@@ -22,10 +23,11 @@
   const todayOverride = $derived(overrides.find((o) => o.date === app.today));
   const isCampus = (c) => c === 'cottonwood' || c === 'idyllwild';
 
-  const briefing = $derived(buildBriefing({
-    today: app.today, nowMin: app.nowMin, view: app.view || 'both',
-    tasks: $tasksQ || [], commitments: $commitmentsQ || [], pattern, overrides,
-  }));
+  const result = $derived(computeBriefing(app.today, app.nowMin, app.view || 'both'));
+  const briefing = $derived(result.groups);
+  const hiddenCount = $derived(Object.values(result.hiddenCount).flat().length);
+  let showAllAttention = $state(false);
+  const maxAttention = $derived(alertPrefs().maxAttention);
 
   // Bell schedule: today by default, or preview another weekday.
   const DAYS = [['mon', 'Mon'], ['tue', 'Tue'], ['wed', 'Wed'], ['thu', 'Thu'], ['fri', 'Fri']];
@@ -38,9 +40,15 @@
       : isCampus(app.view) ? app.view
       : isCampus(pattern[shownDay]) ? pattern[shownDay] : 'idyllwild'
   );
-  const shownSchedules = $derived(
-    isToday && !isCampus(todayCampus) ? [] : schedulesFor($schedulesQ || [], bellCampus, shownDay)
-  );
+  // The date of the shown weekday in the current week (for special days).
+  const shownDate = $derived.by(() => {
+    if (isToday) return app.today;
+    const order = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+    return addDays(app.today, order.indexOf(shownDay) - order.indexOf(todayKey));
+  });
+  const shownDay2 = $derived(daySchedule(live.schedules, live.specialDays, bellCampus, shownDate));
+  const shownSchedules = $derived(isToday && !isCampus(todayCampus) ? [] : shownDay2.schedules);
+  const shownSpecial = $derived(shownDay2.special);
   const transition = $derived(isToday && shownSchedules.length ? nextTransition(shownSchedules, app.nowMin) : null);
   const bells = $derived(shownSchedules.map((sch) => ({ sch, st: isToday ? bellStatus(sch, app.nowMin) : null })));
   // Grade groups are collapsible; open ones are remembered on this device.
@@ -77,12 +85,13 @@
   }
   function shortName(n) { return n.replace(/\s*\(Wednesday\)$/, ''); }
 
-  function openRecord(item) {
-    if (!item.record) return;
-    if ('status' in item.record) go('tasks', item.record.id);
-    else go('calendar', item.record.id);
-  }
 </script>
+
+<aside class="pinned-note" aria-label="A note for you">
+  <span class="pinned-heart" aria-hidden="true">♥</span>
+  <p class="pinned-text">"Happy Birthday Mom, I love you, Hope this helps"</p>
+  <p class="pinned-sign">-Caden</p>
+</aside>
 
 <section class="hero" aria-labelledby="hero-h">
   <div class="hero-text">
@@ -120,38 +129,34 @@
       </div>
     </div>
 
-    {#snippet group(title, icon, items, empty, tone)}
+    {#snippet group(title, icon, key, empty, tone)}
+      {@const items = briefing[key]}
+      {@const limit = key === 'needsAttention' && !showAllAttention ? maxAttention : 6}
       <div class="brief-group tone-{tone}">
         <h3 class="brief-title"><span class="brief-icon"><Icon name={icon} size={16} /></span>{title}<span class="count">{items.length}</span></h3>
         {#if items.length === 0}
           <p class="empty">{empty}</p>
         {:else}
           <ul class="brief-list">
-            {#each items.slice(0, 6) as item (item.key)}
-              <li>
-                <button class="brief-item" onclick={() => openRecord(item)} disabled={!item.record}>
-                  <span class="brief-text">
-                    {item.text}
-                    {#if item.record?.start}<span class="muted"> · {formatTime(item.record.start)}</span>{/if}
-                    {#if item.date && item.date !== app.today}<span class="muted"> · {formatShortDate(item.date)}</span>{/if}
-                    {#if item.due}<span class="pill">follow up now</span>{/if}
-                  </span>
-                  {#if item.record?.campus}<CampusBadge campus={item.record.campus} />{/if}
-                </button>
-              </li>
+            {#each items.slice(0, key === 'needsAttention' && showAllAttention ? items.length : limit) as alert (alert.key)}
+              <AlertItem {alert} />
             {/each}
           </ul>
-          {#if items.length > 6}<p class="small muted">and {items.length - 6} more</p>{/if}
+          {#if items.length > limit}
+            {#if key === 'needsAttention'}<button class="link small" onclick={() => (showAllAttention = true)}>Show all {items.length}</button>
+            {:else}<p class="small muted">and {items.length - limit} more</p>{/if}
+          {/if}
         {/if}
       </div>
     {/snippet}
 
     <div class="brief-grid">
-      {@render group('Needs attention', 'alert', briefing.needsAttention, 'Nothing urgent. Nice.', 'attention')}
-      {@render group('Coming up today', 'clock', briefing.comingUp, 'Nothing else scheduled today.', 'today')}
-      {@render group('Waiting on someone', 'hourglass', briefing.followUps, 'Not waiting on anyone.', 'waiting')}
-      {@render group('Looking ahead', 'ahead', briefing.lookingAhead, 'A quiet week ahead.', 'ahead')}
+      {@render group('Needs attention', 'alert', 'needsAttention', 'Nothing urgent. Nice.', 'attention')}
+      {@render group('Coming up today', 'clock', 'comingUp', 'Nothing else scheduled today.', 'today')}
+      {@render group('Outstanding follow-ups', 'hourglass', 'followUps', 'Not waiting on anyone.', 'waiting')}
+      {@render group('Looking ahead', 'ahead', 'lookingAhead', 'A quiet week ahead.', 'ahead')}
     </div>
+    {#if hiddenCount}<p class="small muted hidden-note">{hiddenCount} snoozed or dismissed {hiddenCount === 1 ? 'item is' : 'items are'} hidden. They return if anything about them changes.</p>{/if}
   </section>
 
   <section class="card bell" aria-labelledby="bell-h">
@@ -181,8 +186,13 @@
       {/each}
     </div>
 
+    {#each shownSpecial as d (d.id)}
+      <p class="special-note"><strong>{SPECIAL_TYPES[d.type] || 'Special day'}</strong>{d.title ? `: ${d.title}` : ''}{d.start ? ` · ${formatTime(d.start)}` : ''}</p>
+    {/each}
     {#if isToday && !isCampus(todayCampus)}
       <p class="empty">{todayCampus === 'off' ? 'No school today. Tap a weekday to see its schedule.' : 'Off-site today. Tap a weekday to see its schedule.'}</p>
+    {:else if shownDay2.noSchool}
+      <p class="empty">No school, so no bells.</p>
     {:else if bells.length === 0}
       <p class="empty">No bell schedule set for this day. You can add one in Settings.</p>
     {:else}
