@@ -354,3 +354,33 @@ test('phone navigation fits every section', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'End-of-Day Reset' })).toBeVisible();
   await expect(page.getByRole('menu')).toHaveCount(0);
 });
+
+test('tools: shout-outs and drill runbooks', async ({ page }) => {
+  await open(page, '/#/tools');
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.getByRole('button', { name: /Shout-outs/ }).click();
+  await page.getByRole('button', { name: '+ New shout-out' }).click();
+  await page.getByLabel('For').fill('Ms. Rivera');
+  await page.getByRole('button', { name: /Thank you for covering/ }).click();
+  await page.getByRole('button', { name: 'Make a card' }).click();
+  await expect(page.locator('.shout-card')).toContainText('Ms. Rivera');
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.locator('.task-list')).toContainText('Ms. Rivera');
+  await expect(page.getByRole('link', { name: 'Tools' })).toHaveClass(/active/);
+
+  await page.goto('/#/runbooks');
+  await page.getByRole('button', { name: 'Add starter checklists' }).click();
+  await expect(page.locator('.rb-card')).toHaveCount(5);
+  await page.locator('.rb-card', { hasText: 'Fire drill' }).getByRole('button', { name: 'Start drill' }).click();
+  await expect(page.getByRole('timer')).toHaveText('0:00');
+  await page.clock.runFor(65000);
+  await expect(page.getByRole('timer')).toHaveText('1:05');
+  await page.locator('.run-steps input').first().check();
+  await page.getByLabel('Notes for next time').fill('Gate by the field was stuck');
+  await page.getByRole('button', { name: 'Finish and log drill' }).click();
+  const fire = page.locator('.rb-card', { hasText: 'Fire drill' });
+  await expect(fire).toContainText('last run');
+  await fire.getByText('Drill log (1)').click();
+  await expect(fire).toContainText('1/8 steps · Gate by the field was stuck');
+});

@@ -6,7 +6,7 @@
   import { campusForDate, VIEWS, VIEW_LABELS, DEFAULT_PATTERN } from './data/campus.js';
   import { formatLongDate } from './data/dates.js';
   import { app, tick, setView } from './app/state.svelte.js';
-  import { ROUTES, resolveRoute } from './app/routes.js';
+  import { ROUTES, NAV_ROUTES, resolveRoute } from './app/routes.js';
   import Toasts from './ui/Toasts.svelte';
   import Icon from './ui/Icon.svelte';
   import MindfulMoment from './modules/mindful/MindfulMoment.svelte';
@@ -94,13 +94,13 @@
   </header>
 
   <nav class="nav" aria-label="Main">
-    {#each ROUTES as r}
-      <a href="#/{r.path}" class:secondary={!r.phone} onclick={() => (moreOpen = false)} class:active={current.route.path === r.path} aria-current={current.route.path === r.path ? 'page' : undefined}>
+    {#each NAV_ROUTES as r}
+      <a href="#/{r.path}" class:secondary={!r.phone} onclick={() => (moreOpen = false)} class:active={current.route.path === r.path || (r.path === 'tools' && current.route.tool)} aria-current={current.route.path === r.path ? 'page' : undefined}>
         <span class="nav-icon"><Icon name={r.icon} size={22} /></span>
         <span class="nav-label">{r.label}</span>
       </a>
     {/each}
-    <button class="nav-more" class:active={!current.route.phone} aria-expanded={moreOpen} aria-controls="more-sheet" onclick={() => (moreOpen = !moreOpen)}>
+    <button class="nav-more" class:active={!current.route.phone || current.route.tool} aria-expanded={moreOpen} aria-controls="more-sheet" onclick={() => (moreOpen = !moreOpen)}>
       <span class="nav-icon"><Icon name="more" size={22} /></span>
       <span class="nav-label">More</span>
     </button>
@@ -108,8 +108,8 @@
   {#if moreOpen}
     <div class="more-backdrop" onclick={() => (moreOpen = false)} aria-hidden="true"></div>
     <div class="more-sheet" id="more-sheet" role="menu" aria-label="More sections">
-      {#each ROUTES.filter((r) => !r.phone) as r}
-        <a role="menuitem" href="#/{r.path}" class:active={current.route.path === r.path} onclick={() => (moreOpen = false)}><Icon name={r.icon} size={22} /> {r.label}</a>
+      {#each NAV_ROUTES.filter((r) => !r.phone) as r}
+        <a role="menuitem" href="#/{r.path}" class:active={current.route.path === r.path || (r.path === 'tools' && current.route.tool)} onclick={() => (moreOpen = false)}><Icon name={r.icon} size={22} /> {r.label}</a>
       {/each}
     </div>
   {/if}

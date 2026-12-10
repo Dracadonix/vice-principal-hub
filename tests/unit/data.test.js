@@ -216,3 +216,25 @@ describe('backup covers every module', () => {
     expect(validateBackup(bad).ok).toBe(false);
   });
 });
+
+describe('tool records (schema v3)', () => {
+  it('validates, backs up and checks links', async () => {
+    const { saveIn } = await import('../../src/data/repo.js');
+    await expect(saveIn('shoutOuts', { campus: 'shared', date: '2026-12-10', to: '', message: 'x' }, { date: true, required: ['to'] })).rejects.toThrow();
+    await expect(saveIn('shoutOuts', { campus: 'nowhere', date: '2026-12-10', to: 'A', message: 'x' })).rejects.toThrow();
+    const rb = await saveIn('runbooks', { campus: 'shared', title: 'Fire drill', steps: [{ id: 's1', text: 'Go' }] });
+    await saveIn('drillLogs', { campus: 'idyllwild', date: '2026-12-10', runbookId: rb.id, durationSec: 300 }, { date: true });
+    await saveIn('shoutOuts', { campus: 'cottonwood', date: '2026-12-10', to: 'Room 4', toType: 'class', message: 'Great job' }, { date: true });
+    const file = await buildBackup();
+    expect(file.schemaVersion).toBe(3);
+    expect(validateBackup(file).ok).toBe(true);
+    const bad = JSON.parse(JSON.stringify(file));
+    bad.data.drillLogs[0].runbookId = 'gone';
+    expect(validateBackup(bad).ok).toBe(false);
+    // a version 2 backup (without the new sections) still restores
+    const old = JSON.parse(JSON.stringify(file));
+    old.schemaVersion = 2;
+    for (const t of ['shoutOuts', 'runbooks', 'drillLogs', 'staff', 'absences', 'duties', 'resources', 'bookings', 'templates', 'rosters', 'meetings']) delete old.data[t];
+    expect(validateBackup(old).ok).toBe(true);
+  });
+});

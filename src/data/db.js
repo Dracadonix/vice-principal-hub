@@ -6,7 +6,7 @@ import Dexie from 'dexie';
 // The internal name stays as-is so existing data keeps loading after the
 // app was renamed to Assistant Principal Assistant.
 export const DB_NAME = 'vice-principal-hub';
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export const db = new Dexie(DB_NAME);
 
@@ -40,14 +40,44 @@ db.version(2).stores({
   alertStates: 'key',
 });
 
+// Version 3 adds the extra tools. Existing tables and data are untouched.
+db.version(3).stores({
+  // Positive recognition: { to, toType, message, date, campus, delivered }
+  shoutOuts: 'id, date, campus',
+  // Safety and drill runbooks (her own notes; the school's official plan wins)
+  runbooks: 'id, campus',
+  // A record of each drill run from a runbook
+  drillLogs: 'id, date, campus, runbookId',
+  // Staff directory for coverage, duties and assignments (adults only)
+  staff: 'id, campus',
+  // Teacher absences and who covers them
+  absences: 'id, date, campus',
+  // Recurring duties with a rotation of staff
+  duties: 'id, campus',
+  // Rooms, testing spaces and Chromebook carts
+  resources: 'id, campus, kind',
+  // Bookings of those resources
+  bookings: 'id, date, campus, resourceId',
+  // Message templates (drafts are copied out, never sent or stored)
+  templates: 'id',
+  // Saved class lists for the randomizers (first names or initials only)
+  rosters: 'id, campus',
+  // Meeting prep: agenda, notes, action items
+  meetings: 'id, date, campus',
+});
+
 /** Tables included in a normal backup, in restore order. */
 export const BACKUP_TABLES = [
   'tasks', 'commitments', 'bellSchedules', 'dayOverrides', 'meta',
   'specialDays', 'walkthroughs', 'checkIns', 'dayResets', 'alertStates',
+  'shoutOuts', 'runbooks', 'drillLogs', 'staff', 'absences', 'duties',
+  'resources', 'bookings', 'templates', 'rosters', 'meetings',
 ];
 
 /** Schema version in which each table first appeared (older backups lack later tables). */
 export const TABLE_SINCE = {
   tasks: 1, commitments: 1, bellSchedules: 1, dayOverrides: 1, meta: 1,
   specialDays: 2, walkthroughs: 2, checkIns: 2, dayResets: 2, alertStates: 2,
+  shoutOuts: 3, runbooks: 3, drillLogs: 3, staff: 3, absences: 3, duties: 3,
+  resources: 3, bookings: 3, templates: 3, rosters: 3, meetings: 3,
 };

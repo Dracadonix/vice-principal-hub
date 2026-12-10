@@ -217,3 +217,25 @@ export async function saveCheckIn(c) {
   return rec;
 }
 export async function deleteCheckIn(id) { await db.checkIns.delete(id); }
+
+// ---- Shared save/delete for the extra tools (schema v3) ----
+/**
+ * Save a record to one of the tool tables.
+ * opts.campus: require a valid campus. opts.date: require a date. opts.required: field names that must be filled.
+ */
+export async function saveIn(table, rec, opts = {}) {
+  const { campus = true, date = false, required = [] } = opts;
+  if (campus) checkCampus(rec);
+  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(rec.date || '')) throw new Error('Please choose a date.');
+  for (const f of required) {
+    const v = rec[f];
+    if (v === undefined || v === null || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && !v.length)) {
+      throw new Error(`Please fill in ${opts.labels?.[f] || f}.`);
+    }
+  }
+  const existing = rec.id ? await db.table(table).get(rec.id) : null;
+  const out = stamp(rec, existing);
+  await db.table(table).put(out);
+  return out;
+}
+export async function removeFrom(table, id) { await db.table(table).delete(id); }

@@ -8,7 +8,15 @@ export const APP_ID = 'vice-principal-hub';
 export const FORMAT_VERSION = 1;
 
 const CAMPUS_TABLES = ['tasks', 'commitments', 'specialDays', 'walkthroughs'];
-const ID_TABLES = ['tasks', 'commitments', 'bellSchedules', 'specialDays', 'walkthroughs', 'checkIns'];
+const V3_TABLES = ['shoutOuts', 'runbooks', 'drillLogs', 'staff', 'absences', 'duties', 'resources', 'bookings', 'templates', 'rosters', 'meetings'];
+const ID_TABLES = ['tasks', 'commitments', 'bellSchedules', 'specialDays', 'walkthroughs', 'checkIns', ...V3_TABLES];
+const V3_CAMPUS = V3_TABLES.filter((t) => t !== 'templates');
+const V3_DATED = ['shoutOuts', 'drillLogs', 'absences', 'bookings', 'meetings'];
+// [table, field, target table] — a link that must point at a record in the same backup.
+const LINKS = [
+  ['drillLogs', 'runbookId', 'runbooks'], ['absences', 'staffId', 'staff'], ['bookings', 'resourceId', 'resources'],
+  ['tasks', 'meetingId', 'meetings'], ['meetings', 'commitmentId', 'commitments'],
+];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^\d{2}:\d{2}$/;
 
@@ -86,6 +94,16 @@ export function validateBackup(file) {
   file.data.meta.forEach((r, i) => {
     if (typeof r?.key !== 'string') errors.push(`meta #${i + 1} has no key.`);
   });
+  for (const t of V3_CAMPUS) {
+    file.data[t].forEach((r, i) => { if (!RECORD_CAMPUSES.includes(r?.campus)) errors.push(`${t} #${i + 1} has an invalid campus.`); });
+  }
+  for (const t of V3_DATED) {
+    file.data[t].forEach((r, i) => { if (!DATE_RE.test(r?.date || '')) errors.push(`${t} #${i + 1} has an invalid date.`); });
+  }
+  for (const [t, field, target] of LINKS) {
+    const ids = new Set(file.data[target].map((x) => x.id));
+    file.data[t].forEach((r, i) => { if (r[field] && !ids.has(r[field])) errors.push(`${t} #${i + 1} links to a ${target} record that is not in the backup.`); });
+  }
   // Links must point at records that exist in the same backup.
   const commitmentIds = new Set(file.data.commitments.map((c) => c.id));
   const walkthroughIds = new Set(file.data.walkthroughs.map((w) => w.id));
