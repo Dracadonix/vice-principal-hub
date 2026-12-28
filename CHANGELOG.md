@@ -2,6 +2,11 @@
 
 All notable changes, newest first. The in-app What's new page shows the same notes.
 
+## 0.7.0 (2026-12-28): A lot more perspective
+
+- A Little Perspective grew from 172 messages to 599: 70 in each everyday category, 85 philosophy, 94 proverbs (Spanish added). Existing ids are unchanged, so favorites and history carry over.
+- The set shown on each open now skips anything seen in the last 30 opens (was 8).
+
 ## 0.6.0 (2026-12-10): Little conveniences
 
 - Welcome tour (three steps with Skip, Back, Next) for brand-new installs only; it asks for morning and evening times. Replay from Settings.

@@ -73,7 +73,7 @@ export async function dailySet(iso, messages = MESSAGES) {
 
 /**
  * A fresh set each time the app is opened: one message per category,
- * skipping anything seen in the last several opens. Stays the same while
+ * skipping anything seen in the last 30 opens. Stays the same while
  * she moves around the app, and changes on the next open.
  */
 let sessionCache = null;
@@ -81,7 +81,7 @@ export async function setForThisOpen(iso, messages = MESSAGES, rand = Math.rando
   if (sessionCache) return sessionCache;
   const state = await loadPerspective();
   const cats = [...new Set(messages.map((m) => m.category))];
-  const recent = new Set(state.history.slice(-8 * cats.length).map((h) => h.id));
+  const recent = new Set(state.history.slice(-30 * cats.length).map((h) => h.id));
   const out = cats.map((cat) => {
     const inCat = messages.filter((m) => m.category === cat);
     const fresh = inCat.filter((m) => !recent.has(m.id));

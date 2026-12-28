@@ -24,7 +24,7 @@
 </script>
 
 <h1>A Little Perspective</h1>
-<p class="muted">A new reminder appears on your dashboard each day: encouragement, a little humor, philosophy to ponder, and proverbs from China and Japan. Save the ones worth keeping.</p>
+<p class="muted">A new reminder appears on your dashboard each day: encouragement, a little humor, philosophy to ponder, and Chinese, Japanese and Spanish proverbs. Save the ones worth keeping.</p>
 
 <div class="toolbar">
   <div class="tabs" role="tablist">
