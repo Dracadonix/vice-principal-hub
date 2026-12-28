@@ -10,7 +10,7 @@ export const RELEASES = [
     date: '2026-12-28',
     title: 'A lot more perspective',
     notes: [
-      'A Little Perspective grew from 172 messages to 599, with at least 70 in every category.',
+      'A Little Perspective grew from 172 messages to 594, with at least 70 in every category.',
       'New proverbs from Spanish join the Chinese and Japanese ones.',
       'Messages take much longer to come around again: nothing repeats within your last 30 visits.',
     ],
