@@ -4,7 +4,7 @@ import { saveTask, saveCommitment, setDayOverride, getMeta, saveBellSchedule, sa
 import { MESSAGES, CATEGORIES } from '../../src/modules/perspective/messages.js';
 import { seedIfEmpty } from '../../src/data/seed.js';
 import { buildBackup, validateBackup, restoreBackup } from '../../src/backup/backup.js';
-import { messageForDate, toggleFavorite, loadPerspective, dailySet } from '../../src/modules/perspective/perspective.js';
+import { messageForDate, toggleFavorite, loadPerspective, dailySet, setForThisOpen, _resetSessionForTests } from '../../src/modules/perspective/perspective.js';
 
 beforeEach(async () => {
   await db.delete();
@@ -139,6 +139,23 @@ describe('A Little Perspective', () => {
     expect((await loadPerspective()).favorites).toEqual(['hum-01']);
     await toggleFavorite('hum-01');
     expect((await loadPerspective()).favorites).toEqual([]);
+  });
+});
+
+describe('Perspective collection', () => {
+  it('has plenty in every category, with no repeated ids or texts', () => {
+    expect(new Set(MESSAGES.map((m) => m.id)).size).toBe(MESSAGES.length);
+    expect(new Set(MESSAGES.map((m) => m.text.toLowerCase())).size).toBe(MESSAGES.length);
+    for (const c of Object.keys(CATEGORIES)) expect(MESSAGES.filter((m) => m.category === c).length, c).toBeGreaterThanOrEqual(70);
+    expect(MESSAGES.every((m) => CATEGORIES[m.category])).toBe(true);
+  });
+  it('does not repeat a message within 30 opens', async () => {
+    const seen = [];
+    for (let i = 0; i < 30; i++) {
+      _resetSessionForTests();
+      seen.push(...(await setForThisOpen('2026-12-10')).map((m) => m.id));
+    }
+    expect(new Set(seen).size).toBe(seen.length);
   });
 });
 
